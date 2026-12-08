@@ -1,0 +1,35 @@
+# Gradle
+.gradle/
+**/build/
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+local.properties
+
+# Kotlin
+.kotlin/
+
+# Signing
+*.jks
+*.keystore
+
+# Verification
+.verification/
+
+# Temporary / generated
+output/
+delete-temp
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Cursor
+.cursor/
+
+# Build archives & Office report documents
+dist/
+*.docx
+*.dotx

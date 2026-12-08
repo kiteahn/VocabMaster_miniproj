@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lumen — Cài đặt ngôn ngữ</title>
+<style>
+:root{color-scheme:light;--bg:#f8faff;--paper:#fff;--ink:#1a1b2e;--muted:#47465a;--accent:#5b4fcf;--soft:#e5deff;--line:#c9c5d6}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#111827;--paper:#1f2937;--ink:#e5e7eb;--muted:#d1d5db;--accent:#c4b5ff;--soft:#4536b5;--line:#6b7280}}
+:root[data-theme="light"]{color-scheme:light;--bg:#f8faff;--paper:#fff;--ink:#1a1b2e;--muted:#47465a;--accent:#5b4fcf;--soft:#e5deff;--line:#c9c5d6}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#111827;--paper:#1f2937;--ink:#e5e7eb;--muted:#d1d5db;--accent:#c4b5ff;--soft:#4536b5;--line:#6b7280}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--ink);margin:0;font:16px/1.65 "Segoe UI",Arial,sans-serif}main{max-width:1060px;margin:auto;padding:40px 24px;display:grid;gap:32px}h1,h2{font-family:"Trebuchet MS","Segoe UI",sans-serif;line-height:1.25;text-wrap:balance;margin:0}h1{font-size:36px}h2{font-size:26px}p{max-width:74ch}a{color:var(--accent)}.meta{font:13px/1.6 Consolas,monospace;color:var(--accent)}section{display:grid;gap:16px;min-width:0}.frame{overflow-x:auto;border:1px solid var(--line);background:var(--paper);border-radius:8px}.frame svg{display:block;width:100%;min-width:800px}svg text{fill:var(--ink);font:15px "Segoe UI",sans-serif}svg .small{font-size:13px}svg rect{fill:var(--soft);stroke:var(--accent)}svg path{stroke:var(--accent);fill:none;stroke-width:2}svg .arrow{fill:var(--accent);stroke:none}table{border-collapse:collapse;width:100%;min-width:600px}th,td{text-align:left;vertical-align:top;padding:16px;border-bottom:1px solid var(--line)}th{background:var(--soft)}.controls{display:flex;gap:20px;flex-wrap:wrap;align-items:end}label{display:grid;gap:6px}select{font:inherit;padding:10px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:4px}.sample{display:grid;gap:12px;background:var(--paper);border:1px solid var(--line);padding:24px}.sample p{margin:0}.meaning{font-size:25px;font-weight:600}.muted{color:var(--muted)}summary{cursor:pointer;color:var(--accent)}code{font-family:Consolas,monospace;overflow-wrap:anywhere}:focus-visible{outline:3px solid var(--accent);outline-offset:4px}li{overflow-wrap:anywhere}@media(max-width:600px){main{padding:24px 16px}h1{font-size:29px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<span class="meta">LUMEN / BỔ SUNG NGÔN NGỮ / 22.09.2026</span>
+<h1>Hai lựa chọn ngôn ngữ, một nội dung học Anh–Việt</h1>
+<p>Phần bổ sung cho repo VocabMaster. Mở cài đặt bằng biểu tượng bánh răng trên Home. Tài liệu này không thay thế các sơ đồ và báo cáo trước đó.</p>
+<label>Giao diện tài liệu <select id="theme"><option value="system">Theo hệ thống</option><option value="light">Sáng</option><option value="dark">Tối</option></select></label>
+</header>
+<section aria-labelledby="flow-title">
+<h2 id="flow-title">Lựa chọn được lưu và áp dụng thế nào?</h2>
+<div class="frame" tabindex="0" aria-label="Sơ đồ luồng cài đặt, cuộn ngang trên màn hình hẹp">
+<svg viewBox="0 0 940 550" role="img" aria-labelledby="flow-svg-title flow-svg-desc">
+<title id="flow-svg-title">Luồng cài đặt ngôn ngữ</title>
+<desc id="flow-svg-desc">Home mở Settings. LanguagePreferences lưu hai lựa chọn trong SharedPreferences và phát StateFlow. LanguageProvider cấp tài nguyên giao diện và hướng dẫn riêng, không ghi vào Room.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="arrow" d="M0 0L10 5L0 10Z"></path></marker></defs>
+<rect x="55" y="35" width="240" height="68" rx="7"></rect><text x="175" y="62" text-anchor="middle">Home → Settings</text><text class="small" x="175" y="84" text-anchor="middle">Chọn giao diện và hướng dẫn</text>
+<path d="M295 69H375" marker-end="url(#arrow)"></path>
+<rect x="375" y="35" width="510" height="68" rx="7"></rect><text x="630" y="62" text-anchor="middle">LanguagePreferences</text><text class="small" x="630" y="84" text-anchor="middle">Lưu hai lựa chọn trong SharedPreferences</text>
+<path d="M630 103V175H470V215" marker-end="url(#arrow)"></path><text class="small" x="645" y="145">StateFlow cập nhật</text>
+<rect x="260" y="215" width="420" height="70" rx="7"></rect><text x="470" y="242" text-anchor="middle">LanguageProvider</text><text class="small" x="470" y="264" text-anchor="middle">Xác định ngôn ngữ, cập nhật tài nguyên Compose</text>
+<path d="M470 285V327H250V365" marker-end="url(#arrow)"></path><path d="M470 327H690V365" marker-end="url(#arrow)"></path>
+<rect x="55" y="365" width="390" height="120" rx="7"></rect><text x="250" y="397" text-anchor="middle">Ngôn ngữ giao diện</text><text class="small" x="250" y="425" text-anchor="middle">LocalContext + LocalConfiguration</text><text class="small" x="250" y="451" text-anchor="middle">stringResource / pluralStringResource</text><text class="small" x="250" y="474" text-anchor="middle">Mô tả, nút, lỗi, thống kê</text>
+<rect x="495" y="365" width="390" height="120" rx="7"></rect><text x="690" y="397" text-anchor="middle">Ngôn ngữ hướng dẫn</text><text class="small" x="690" y="425" text-anchor="middle">LocalExerciseContext</text><text class="small" x="690" y="451" text-anchor="middle">exerciseString</text><text class="small" x="690" y="474" text-anchor="middle">Lời hướng dẫn và nhãn nhập từ trong bài</text>
+</svg>
+</div>
+<p>Việc đổi lựa chọn cập nhật tài nguyên hiển thị, không tạo lại navigation graph hoặc QuizSessionViewModel. Lần mở ứng dụng sau đọc lại lựa chọn đã lưu. Các câu hỏi và tiến độ quiz vẫn lấy từ Room.</p>
+</section>
+<section aria-labelledby="scope-title">
+<h2 id="scope-title">Phần nào đổi ngôn ngữ?</h2>
+<div class="frame" tabindex="0">
+<table>
+<thead><tr><th>Phần</th><th>Lựa chọn</th><th>Phạm vi</th></tr></thead>
+<tbody>
+<tr><td>Giao diện</td><td>Theo thiết bị / Tiếng Việt / English</td><td>Mô tả tính năng, thao tác, thông báo và thống kê trong các màn hình MVP.</td></tr>
+<tr><td>Hướng dẫn bài tập</td><td>Theo giao diện / English</td><td>Hướng dẫn từng dạng câu hỏi, tiêu đề tìm từ và nhãn nhập đầy đủ từ.</td></tr>
+<tr><td>Nội dung học</td><td>Anh–Việt hiện có</td><td>Nghĩa Việt, từ/đáp án và câu ví dụ tiếng Anh không được dịch lại khi đổi giao diện.</td></tr>
+<tr><td>Tab và ghi công nguồn</td><td>Giữ theo nội dung hiện có</td><td>Home, Words, Quiz, Search, Stats giữ tên; phần ghi công đầy đủ trong About giữ nguyên văn.</td></tr>
+</tbody>
+</table>
+</div>
+<p>“Theo thiết bị” chọn ngôn ngữ đầu tiên được hỗ trợ (vi hoặc en) trong danh sách của thiết bị. Nếu không có, dùng tiếng Việt. Đây là cài đặt trong ứng dụng, chưa tích hợp mục ngôn ngữ riêng từng app của Android Settings.</p>
+</section>
+<section aria-labelledby="example-title">
+<h2 id="example-title">Ví dụ: hai lựa chọn ngôn ngữ độc lập</h2>
+<p>Minh họa hai lựa chọn độc lập. Không đọc hoặc ghi dữ liệu của ứng dụng.</p>
+<div class="controls">
+<label>Ngôn ngữ giao diện <select id="interface"><option value="vi">Tiếng Việt</option><option value="en">English</option></select></label>
+<label>Hướng dẫn bài tập <select id="exercise"><option value="interface">Theo giao diện</option><option value="en">English</option></select></label>
+</div>
+<div class="sample" aria-live="polite" aria-atomic="true">
+<strong id="mode">Thử thách từ mới</strong>
+<p id="instruction">Chọn từ tiếng Anh phù hợp với nghĩa bên dưới.</p>
+<p class="meaning">quả táo</p>
+<p>apple · book · house · water</p>
+<p class="muted" id="note">Tiến độ được lưu sau mỗi câu trả lời.</p>
+</div>
+</section>
+<section aria-labelledby="source-title">
+<h2 id="source-title">Nguồn code</h2>
+<ul>
+<li><a href="../app/src/main/java/com/vocabmaster/data/preferences/LanguagePreferences.kt">LanguagePreferences.kt</a> và <a href="../app/src/main/java/com/vocabmaster/data/preferences/LanguageSettings.kt">LanguageSettings.kt</a></li>
+<li><a href="../app/src/main/java/com/vocabmaster/ui/language/LanguageProvider.kt">LanguageProvider.kt</a>, <a href="../app/src/main/java/com/vocabmaster/ui/language/LanguageSettingsScreen.kt">LanguageSettingsScreen.kt</a></li>
+<li><a href="../app/src/main/java/com/vocabmaster/ui/learning/PracticeScreen.kt">PracticeScreen.kt</a> và <a href="../app/src/main/java/com/vocabmaster/ui/language/UiMessage.kt">UiMessage.kt</a></li>
+</ul>
+<p class="muted">Giản lược: sơ đồ bỏ qua Hilt và các màn hình không liên quan. Kết quả kiểm thử được nối thêm trong <a href="../REVIEW.md">REVIEW.md</a>; tài liệu này không tự khẳng định test đã đạt.</p>
+</section>
+</main>
+<script>
+const ui = document.getElementById("interface");
+const exercise = document.getElementById("exercise");
+function updateSample(){const en=ui.value==="en";const instructionEn=exercise.value==="en"||en;document.getElementById("mode").textContent=en?"Challenge":"Thử thách từ mới";document.getElementById("instruction").textContent=instructionEn?"Choose the English word that matches the meaning below.":"Chọn từ tiếng Anh phù hợp với nghĩa bên dưới.";document.getElementById("note").textContent=en?"Your progress is saved after every answer.":"Tiến độ được lưu sau mỗi câu trả lời."}
+ui.addEventListener("change",updateSample);exercise.addEventListener("change",updateSample);
+document.getElementById("theme").addEventListener("change",function(){if(this.value==="system")delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=this.value;});
+</script>
+</body>
+</html>

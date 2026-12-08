@@ -1,0 +1,1271 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lumen · Atlas kiến trúc repo</title>
+<style>
+:root{color-scheme:light;--bg:#f8faff;--surface:#ffffff;--ink:#1a1b2e;--muted:#47465a;--line:#c9c5d6;--accent:#5b4fcf;--soft:#e5deff}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#111827;--surface:#1f2937;--ink:#e5e7eb;--muted:#d1d5db;--line:#6b7280;--accent:#c4b5ff;--soft:#4536b5}}
+:root[data-theme="light"]{color-scheme:light;--bg:#f8faff;--surface:#ffffff;--ink:#1a1b2e;--muted:#47465a;--line:#c9c5d6;--accent:#5b4fcf;--soft:#e5deff}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#111827;--surface:#1f2937;--ink:#e5e7eb;--muted:#d1d5db;--line:#6b7280;--accent:#c4b5ff;--soft:#4536b5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Segoe UI",Arial,sans-serif}a{color:var(--accent);text-underline-offset:3px}h1,h2{font-family:"Trebuchet MS","Segoe UI",sans-serif;line-height:1.2;text-wrap:balance}h1{font-size:42px;margin:0}h2{font-size:28px;margin:6px 0 16px}p{max-width:76ch}header{padding:38px 5vw 28px;border-bottom:1px solid var(--line)}.eyebrow,.kind{font:13px/1.5 Consolas,monospace;color:var(--accent)}.tools{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}button,select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);padding:8px 14px;border-radius:5px}button,summary{cursor:pointer}nav{display:flex;flex-wrap:wrap;gap:9px 22px;padding:22px 5vw;border-bottom:1px solid var(--line)}nav a{font-size:14px}main{width:min(1140px,100%);margin:auto;padding:12px 28px 80px;display:grid;gap:34px}section{padding-top:26px;scroll-margin-top:20px;min-width:0}.intro{color:var(--muted)}.canvas,.table-wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:8px;margin:20px 0;max-width:100%}.canvas svg{display:block;width:100%;min-width:900px;height:auto}.node{fill:var(--soft);stroke:var(--accent);stroke-width:1.3}.node-title{fill:var(--ink);font:600 16px "Segoe UI",Arial,sans-serif}.node-detail{fill:var(--ink);font:13px "Segoe UI",Arial,sans-serif}.edge{stroke:var(--accent);stroke-width:1.8;fill:none}.arrow{fill:var(--accent)}.edge-label{fill:var(--muted);font:13px "Segoe UI",Arial,sans-serif;paint-order:stroke;stroke:var(--surface);stroke-width:5px;stroke-linejoin:round}.lifeline{stroke:var(--line);stroke-dasharray:5 5;fill:none}table{border-collapse:collapse;width:100%;min-width:640px;font-size:15px}td,th{text-align:left;padding:15px 18px;border-bottom:1px solid var(--line);vertical-align:top}th{background:var(--soft)}td:first-child{font-weight:600;width:27%}details{padding:10px 0}summary{color:var(--accent);font-weight:600}.sources{font-size:14px}.sources a{overflow-wrap:anywhere}:focus-visible{outline:3px solid var(--accent);outline-offset:4px}footer{padding:25px 5vw;border-top:1px solid var(--line);color:var(--muted)}.skip{position:absolute;left:-9999px}.skip:focus{left:15px;top:10px;background:var(--surface)}@media(max-width:600px){header{padding:28px 20px}h1{font-size:32px}h2{font-size:25px}main{padding:8px 16px 50px}nav{padding:20px}section{padding-top:18px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}@media print{nav,.tools,.skip{display:none}body{background:white;color:black}main{width:100%;padding:0}.canvas{overflow:visible}.canvas svg{min-width:0}section{break-before:page}.table-wrap{overflow:visible}table{min-width:0}details{display:none}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Đến nội dung</a>
+<header>
+<div class="eyebrow">VOCABMASTER / LUMEN · REPOSITORY ATLAS · 21.09.2026</div>
+<h1>Bản đồ hệ thống học từ vựng</h1>
+<p>16 góc nhìn về kiến trúc, dữ liệu và hành vi thực tế. Phân biệt MVP đang hoạt động, mã legacy còn giữ và nhận xét review. Đọc từ tổng quan đến các invariant lưu trữ.</p>
+<div class="tools">
+<label for="theme">Giao diện </label>
+<select id="theme">
+<option value="system">Theo hệ thống</option>
+<option value="light">Sáng</option>
+<option value="dark">Tối</option>
+</select>
+<button id="print" type="button">In / lưu PDF</button>
+</div>
+</header>
+<nav aria-label="Mục lục">
+<a href="#context">Bối cảnh &amp; ranh giới hệ thống</a>
+<a href="#architecture">Kiến trúc &amp; dependency</a>
+<a href="#navigation">Điều hướng &amp; chức năng</a>
+<a href="#seed">Khởi động &amp; seed</a>
+<a href="#word-state">Vòng đời từ &amp; thuộc tính độc lập</a>
+<a href="#selection">Chọn từ &amp; tạo câu hỏi</a>
+<a href="#quiz-sequence">Tạo &amp; nộp câu trả lời Quiz</a>
+<a href="#quiz-state">Trạng thái phiên &amp; phục hồi</a>
+<a href="#search">Tra cứu local-first &amp; Add</a>
+<a href="#erd">Mô hình dữ liệu MVP</a>
+<a href="#legacy-data">Dữ liệu legacy còn được giữ</a>
+<a href="#migration">Tiến hóa schema &amp; dữ liệu seed</a>
+<a href="#stats">Dòng dữ liệu thống kê</a>
+<a href="#legacy-flow">Pipeline legacy &amp; phần chưa kết nối</a>
+<a href="#delivery">Build, triển khai &amp; kiểm chứng</a>
+<a href="#review">Kết quả review &amp; giới hạn</a>
+</nav>
+<main id="main">
+<section id="context">
+<span class="kind">Topology</span>
+<h2>Bối cảnh &amp; ranh giới hệ thống</h2>
+<p class="intro">Lumen là tên hiển thị của VocabMaster. MVP chạy chủ yếu trên thiết bị Android; chỉ tra cứu thiếu trong catalogue mới gọi dịch vụ dịch.</p>
+<div class="canvas" tabindex="0" aria-label="Sơ đồ cuộn ngang">
+<svg viewBox="0 0 1000 460" role="img" aria-label="Bối cảnh hệ thống">
+<title>Bối cảnh hệ thống</title>
+<defs>
+<marker id="arrow0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path d="M0 0L10 5L0 10Z" class="arrow"/>
+</marker>
+</defs>
+<path class="edge" marker-end="url(#arrow0)" d="M500.0 120 C500.0 160.0 500.0 160.0 500.0 200"/>
+<text class="edge-label" x="500.0" y="153.0" text-anchor="middle">thao tác</text>
+<path class="edge" marker-end="url(#arrow0)" d="M500.0 270 C500.0 310.0 340.0 310.0 340.0 350"/>
+<text class="edge-label" x="420.0" y="303.0" text-anchor="middle">đọc / ghi</text>
+<path class="edge" marker-end="url(#arrow0)" d="M500.0 270 C500.0 310.0 660.0 310.0 660.0 350"/>
+<text class="edge-label" x="580.0" y="303.0" text-anchor="middle">local miss</text>
+<rect class="node" x="358.0" y="50" width="284" height="70" rx="8"/>
+<text class="node-title" x="500.0" y="77" text-anchor="middle">Người học</text>
+<text class="node-detail" x="500.0" y="101" text-anchor="middle">Học • luyện tập • tra cứu</text>
+<rect class="node" x="358.0" y="200" width="284" height="70" rx="8"/>
+<text class="node-title" x="500.0" y="227" text-anchor="middle">Lumen / Android</text>
+<text class="node-detail" x="500.0" y="251" text-anchor="middle">Compose • Kotlin • Hilt</text>
+<rect class="node" x="198.0" y="350" width="284" height="70" rx="8"/>
+<text class="node-title" x="340.0" y="377" text-anchor="middle">Room / vocabmaster.db</text>
+<text class="node-detail" x="340.0" y="401" text-anchor="middle">Dữ liệu học trên thiết bị</text>
+<rect class="node" x="518.0" y="350" width="284" height="70" rx="8"/>
+<text class="node-title" x="660.0" y="377" text-anchor="middle">MyMemory HTTPS</text>
+<text class="node-detail" x="660.0" y="401" text-anchor="middle">GET q + langpair=en|vi</text>
+</svg>
+</div>
+<details>
+<summary>Đọc các quan hệ bằng văn bản</summary>
+<p>Người học → Lumen / Android (thao tác); Lumen / Android → Room / vocabmaster.db (đọc / ghi); Lumen / Android → MyMemory HTTPS (local miss)</p>
+</details>
+<p>Assets seed được đóng gói trong APK. Không thấy backend riêng, tài khoản hay đồng bộ cloud trong luồng MVP đã đọc. Dictionary API thuộc mã legacy; không phải fallback của Search hiện hành.</p>
+<details class="sources">
+<summary>Nguồn đối chiếu</summary>
+<ul>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/MainActivity.kt">MainActivity.kt</a>
+</li>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/VocabMasterApp.kt">VocabMasterApp.kt</a>
+</li>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/data/remote/TranslationGateway.kt">data/remote/TranslationGateway.kt</a>
+</li>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/data/repository/SearchRepository.kt">data/repository/SearchRepository.kt</a>
+</li>
+<li>
+<a href="../app/src/main/AndroidManifest.xml">app/src/main/AndroidManifest.xml</a>
+</li>
+</ul>
+</details>
+</section>
+<section id="architecture">
+<span class="kind">Component diagram</span>
+<h2>Kiến trúc &amp; dependency</h2>
+<p class="intro">Mũi tên biểu diễn gọi hoặc phụ thuộc. UI nhận StateFlow từ ViewModel; Room phát Flow ngược lên qua repository.</p>
+<div class="canvas" tabindex="0" aria-label="Sơ đồ cuộn ngang">
+<svg viewBox="0 0 1000 610" role="img" aria-label="Các nhánh kiến trúc MVP">
+<title>Các nhánh kiến trúc MVP</title>
+<defs>
+<marker id="arrow1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path d="M0 0L10 5L0 10Z" class="arrow"/>
+</marker>
+</defs>
+<path class="edge" marker-end="url(#arrow1)" d="M500.0 120 C500.0 160.0 180.0 160.0 180.0 200"/>
+<path class="edge" marker-end="url(#arrow1)" d="M500.0 120 C500.0 160.0 500.0 160.0 500.0 200"/>
+<path class="edge" marker-end="url(#arrow1)" d="M500.0 120 C500.0 160.0 820.0 160.0 820.0 200"/>
+<path class="edge" marker-end="url(#arrow1)" d="M180.0 270 C180.0 310.0 180.0 310.0 180.0 350"/>
+<path class="edge" marker-end="url(#arrow1)" d="M500.0 270 C500.0 310.0 500.0 310.0 500.0 350"/>
+<path class="edge" marker-end="url(#arrow1)" d="M820.0 270 C820.0 310.0 820.0 310.0 820.0 350"/>
+<path class="edge" marker-end="url(#arrow1)" d="M180.0 420 C180.0 460.0 340.0 460.0 340.0 500"/>
+<path class="edge" marker-end="url(#arrow1)" d="M500.0 420 C500.0 460.0 340.0 460.0 340.0 500"/>
+<path class="edge" marker-end="url(#arrow1)" d="M820.0 420 C820.0 460.0 660.0 460.0 660.0 500"/>
+<text class="edge-label" x="740.0" y="453.0" text-anchor="middle">fallback</text>
+<rect class="node" x="358.0" y="50" width="284" height="70" rx="8"/>
+<text class="node-title" x="500.0" y="77" text-anchor="middle">VocabMasterNavigation</text>
+<text class="node-detail" x="500.0" y="101" text-anchor="middle">3 ViewModel dùng chung ở cấp Nav</text>
+<rect class="node" x="38.0" y="200" width="284" height="70" rx="8"/>
+<text class="node-title" x="180.0" y="227" text-anchor="middle">LearningViewModel</text>
+<text class="node-detail" x="180.0" y="251" text-anchor="middle">Home / Words / Review / Stats</text>
+<rect class="node" x="358.0" y="200" width="284" height="70" rx="8"/>
+<text class="node-title" x="500.0" y="227" text-anchor="middle">QuizSessionViewModel</text>
+<text class="node-detail" x="500.0" y="251" text-anchor="middle">PracticeScreen</text>
+<rect class="node" x="678.0" y="200" width="284" height="70" rx="8"/>
+<text class="node-title" x="820.0" y="227" text-anchor="middle">SearchViewModel</text>
+<text class="node-detail" x="820.0" y="251" text-anchor="middle">WordSearchScreen</text>
+<rect class="node" x="38.0" y="350" width="284" height="70" rx="8"/>
+<text class="node-title" x="180.0" y="377" text-anchor="middle">LearningRepository</text>
+<text class="node-detail" x="180.0" y="401" text-anchor="middle">seed • learn • favorite</text>
+<rect class="node" x="358.0" y="350" width="284" height="70" rx="8"/>
+<text class="node-title" x="500.0" y="377" text-anchor="middle">QuizSessionRepository</text>
+<text class="node-detail" x="500.0" y="401" text-anchor="middle">QuestionEngine + transaction</text>
+<rect class="node" x="678.0" y="350" width="284" height="70" rx="8"/>
+<text class="node-title" x="820.0" y="377" text-anchor="middle">SearchWordUseCase</text>
+<text class="node-detail" x="820.0" y="401" text-anchor="middle">→ SearchRepository</text>
+<rect class="node" x="198.0" y="500" width="284" height="70" rx="8"/>
+<text class="node-title" x="340.0" y="527" text-anchor="middle">AppDatabase / DAO</text>
+<text class="node-detail" x="340.0" y="551" text-anchor="middle">Room v6 • words + learning</text>
+<rect class="node" x="518.0" y="500" width="284" height="70" rx="8"/>
+<text class="node-title" x="660.0" y="527" text-anchor="middle">TranslationGateway</text>
+<text class="node-detail" x="660.0" y="551" text-anchor="middle">MyMemoryTranslator</text>
+</svg>
+</div>
+<details>
+<summary>Đọc các quan hệ bằng văn bản</summary>
+<p>VocabMasterNavigation → LearningViewModel; VocabMasterNavigation → QuizSessionViewModel; VocabMasterNavigation → SearchViewModel; LearningViewModel → LearningRepository; QuizSessionViewModel → QuizSessionRepository; SearchViewModel → SearchWordUseCase; LearningRepository → AppDatabase / DAO; QuizSessionRepository → AppDatabase / DAO; SearchWordUseCase → TranslationGateway (fallback)</p>
+</details>
+<p>Quan hệ chéo được tách ra để dễ đọc: QuizSessionRepository → LearningRepository để seed và lấy word pool; SearchRepository → LearningRepository để tìm local. Hilt cấp AppDatabase singleton và OkHttpClient singleton; QuestionEngine được repository khởi tạo trực tiếp.</p>
+<details class="sources">
+<summary>Nguồn đối chiếu</summary>
+<ul>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/ui/navigation/VocabMasterNavigation.kt">ui/navigation/VocabMasterNavigation.kt</a>
+</li>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/ui/learning/LearningViewModel.kt">ui/learning/LearningViewModel.kt</a>
+</li>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/ui/learning/QuizSessionViewModel.kt">ui/learning/QuizSessionViewModel.kt</a>
+</li>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/ui/learning/SearchViewModel.kt">ui/learning/SearchViewModel.kt</a>
+</li>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/di/DatabaseModule.kt">di/DatabaseModule.kt</a>
+</li>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/di/NetworkModule.kt">di/NetworkModule.kt</a>
+</li>
+</ul>
+</details>
+</section>
+<section id="navigation">
+<span class="kind">Navigation map</span>
+<h2>Điều hướng &amp; chức năng</h2>
+<p class="intro">Năm tab chính và hai route phụ. Chi tiết từ và lịch sử câu trả lời là UI trong màn hình, không phải route riêng.</p>
+<div class="canvas" tabindex="0" aria-label="Sơ đồ cuộn ngang">
+<svg viewBox="0 0 1000 610" role="img" aria-label="Bản đồ điều hướng">
+<title>Bản đồ điều hướng</title>
+<defs>
+<marker id="arrow2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path d="M0 0L10 5L0 10Z" class="arrow"/>
+</marker>
+</defs>
+<path class="edge" marker-end="url(#arrow2)" d="M500.0 120 C500.0 160.0 180.0 160.0 180.0 200"/>
+<text class="edge-label" x="340.0" y="153.0" text-anchor="middle">tab</text>
+<path class="edge" marker-end="url(#arrow2)" d="M500.0 120 C500.0 160.0 500.0 160.0 500.0 200"/>
+<text class="edge-label" x="500.0" y="153.0" text-anchor="middle">tab</text>
+<path class="edge" marker-end="url(#arrow2)" d="M500.0 120 C500.0 160.0 820.0 160.0 820.0 200"/>
+<text class="edge-label" x="660.0" y="153.0" text-anchor="middle">tab</text>
+<path class="edge" marker-end="url(#arrow2)" d="M180.0 270 V290 H18 V480 H500.0 V500"/>
+<text class="edge-label" x="99.0" y="284" text-anchor="middle">About</text>
+<path class="edge" marker-end="url(#arrow2)" d="M820.0 270 C820.0 310.0 820.0 310.0 820.0 350"/>
+<text class="edge-label" x="820.0" y="303.0" text-anchor="middle">sau kết quả</text>
+<path class="edge" marker-end="url(#arrow2)" d="M642.0 385 H678.0"/>
+<text class="edge-label" x="660.0" y="342" text-anchor="middle">wrong words</text>
+<rect class="node" x="358.0" y="50" width="284" height="70" rx="8"/>
+<text class="node-title" x="500.0" y="77" text-anchor="middle">NavHost</text>
+<text class="node-detail" x="500.0" y="101" text-anchor="middle">startDestination = home</text>
+<rect class="node" x="38.0" y="200" width="284" height="70" rx="8"/>
+<text class="node-title" x="180.0" y="227" text-anchor="middle">home / Home</text>
+<text class="node-detail" x="180.0" y="251" text-anchor="middle">Daily • Challenge • About</text>
+<rect class="node" x="358.0" y="200" width="284" height="70" rx="8"/>
+<text class="node-title" x="500.0" y="227" text-anchor="middle">words / Words</text>
+<text class="node-detail" x="500.0" y="251" text-anchor="middle">Catalogue • detail • Learn</text>
+<rect class="node" x="678.0" y="200" width="284" height="70" rx="8"/>
+<text class="node-title" x="820.0" y="227" text-anchor="middle">quiz / Quiz</text>
+<text class="node-detail" x="820.0" y="251" text-anchor="middle">Daily • Game • resume</text>
+<rect class="node" x="38.0" y="350" width="284" height="70" rx="8"/>
+<text class="node-title" x="180.0" y="377" text-anchor="middle">search / Search</text>
+<text class="node-detail" x="180.0" y="401" text-anchor="middle">Lookup • Add • Daily</text>
+<rect class="node" x="358.0" y="350" width="284" height="70" rx="8"/>
+<text class="node-title" x="500.0" y="377" text-anchor="middle">stats / Stats</text>
+<text class="node-detail" x="500.0" y="401" text-anchor="middle">History • answer details</text>
+<rect class="node" x="678.0" y="350" width="284" height="70" rx="8"/>
+<text class="node-title" x="820.0" y="377" text-anchor="middle">review / Review</text>
+<text class="node-detail" x="820.0" y="401" text-anchor="middle">Catalogue chế độ review</text>
+<rect class="node" x="358.0" y="500" width="284" height="70" rx="8"/>
+<text class="node-title" x="500.0" y="527" text-anchor="middle">about / About</text>
+<text class="node-detail" x="500.0" y="551" text-anchor="middle">Nguồn dữ liệu &amp; attribution</text>
+</svg>
+</div>
+<details>
+<summary>Đọc các quan hệ bằng văn bản</summary>
+<p>NavHost → home / Home (tab); NavHost → words / Words (tab); NavHost → quiz / Quiz (tab); home / Home → about / About (About); quiz / Quiz → review / Review (sau kết quả); stats / Stats → review / Review (wrong words)</p>
+</details>
+<p>Search và Stats cũng là tab trực tiếp của NavHost (không nối thêm cạnh dài). Home → Review; Review → Quiz ở mode REVIEW; Search → Quiz ở mode DAILY. Tab bị vô hiệu khi seed đang tải hoặc lỗi. Back chỉ hiển thị cho Review/About.</p>
+<details class="sources">
+<summary>Nguồn đối chiếu</summary>
+<ul>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/ui/navigation/VocabMasterNavigation.kt">ui/navigation/VocabMasterNavigation.kt</a>
+</li>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/ui/learning/CatalogueScreen.kt">ui/learning/CatalogueScreen.kt</a>
+</li>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/ui/learning/LearningStatsScreen.kt">ui/learning/LearningStatsScreen.kt</a>
+</li>
+</ul>
+</details>
+</section>
+<section id="seed">
+<span class="kind">Process</span>
+<h2>Khởi động &amp; seed</h2>
+<p class="intro">Seed và bản vá có marker riêng. Các bước cập nhật dữ liệu chạy trên Dispatchers.IO và được bảo vệ bằng Mutex.</p>
+<div class="canvas" tabindex="0" aria-label="Sơ đồ cuộn ngang">
+<svg viewBox="0 0 1000 910" role="img" aria-label="Pipeline seed">
+<title>Pipeline seed</title>
+<defs>
+<marker id="arrow3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path d="M0 0L10 5L0 10Z" class="arrow"/>
+</marker>
+</defs>
+<path class="edge" marker-end="url(#arrow3)" d="M500.0 120 C500.0 160.0 500.0 160.0 500.0 200"/>
+<path class="edge" marker-end="url(#arrow3)" d="M500.0 270 C500.0 310.0 340.0 310.0 340.0 350"/>
+<text class="edge-label" x="420.0" y="303.0" text-anchor="middle">đã seed</text>
+<path class="edge" marker-end="url(#arrow3)" d="M500.0 270 C500.0 310.0 660.0 310.0 660.0 350"/>
+<text class="edge-label" x="580.0" y="303.0" text-anchor="middle">chưa seed</text>
+<path class="edge" marker-end="url(#arrow3)" d="M660.0 420 C660.0 460.0 500.0 460.0 500.0 500"/>
+<text class="edge-label" x="580.0" y="453.0" text-anchor="middle">hợp lệ</text>
+<path class="edge" marker-end="url(#arrow3)" d="M500.0 570 C500.0 610.0 500.0 610.0 500.0 650"/>
+<text class="edge-label" x="500.0" y="603.0" text-anchor="middle">ghi seed_version</text>
+<path class="edge" marker-end="url(#arrow3)" d="M340.0 420 V440 H18 V630 H500.0 V650"/>
+<path class="edge" marker-end="url(#arrow3)" d="M500.0 720 C500.0 760.0 500.0 760.0 500.0 800"/>
+<text class="edge-label" x="500.0" y="753.0" text-anchor="middle">thành công</text>
+<rect class="node" x="358.0" y="50" width="284" height="70" rx="8"/>
+<text class="node-title" x="500.0" y="77" text-anchor="middle">LearningViewModel.load()</text>
+<text class="node-detail" x="500.0" y="101" text-anchor="middle">loading = true</text>
+<rect class="node" x="358.0" y="200" width="284" height="70" rx="8"/>
+<text class="node-title" x="500.0" y="227" text-anchor="middle">ensureSeed / Mutex</text>
+<text class="node-detail" x="500.0" y="251" text-anchor="middle">kiểm tra seed_version</text>
+<rect class="node" x="198.0" y="350" width="284" height="70" rx="8"/>
+<text class="node-title" x="340.0" y="377" text-anchor="middle">Đã final-3000-v1</text>
+<text class="node-detail" x="340.0" y="401" text-anchor="middle">bỏ qua import seed</text>
+<rect class="node" x="518.0" y="350" width="284" height="70" rx="8"/>
+<text class="node-title" x="660.0" y="377" text-anchor="middle">Chưa có seed version</text>
+<text class="node-detail" x="660.0" y="401" text-anchor="middle">đọc JSON • validate 3.000 từ</text>
+<rect class="node" x="358.0" y="500" width="284" height="70" rx="8"/>
+<text class="node-title" x="500.0" y="527" text-anchor="middle">Transaction import</text>
+<text class="node-detail" x="500.0" y="551" text-anchor="middle">findWord → insert / fill blanks</text>
+<rect class="node" x="358.0" y="650" width="284" height="70" rx="8"/>
+<text class="node-title" x="500.0" y="677" text-anchor="middle">applySeedCorrections()</text>
+<text class="node-detail" x="500.0" y="701" text-anchor="middle">transaction nếu marker khác 1</text>
+<rect class="node" x="358.0" y="800" width="284" height="70" rx="8"/>
+<text class="node-title" x="500.0" y="827" text-anchor="middle">combine 3 Room Flows</text>
+<text class="node-detail" x="500.0" y="851" text-anchor="middle">words + history + answers</text>
+</svg>
+</div>
+<details>
+<summary>Đọc các quan hệ bằng văn bản</summary>
+<p>LearningViewModel.load() → ensureSeed / Mutex; ensureSeed / Mutex → Đã final-3000-v1 (đã seed); ensureSeed / Mutex → Chưa có seed version (chưa seed); Chưa có seed version → Transaction import (hợp lệ); Transaction import → applySeedCorrections() (ghi seed_version); Đã final-3000-v1 → applySeedCorrections(); applySeedCorrections() → combine 3 Room Flows (thành công)</p>
+</details>
+<p>Seed kiểm tra đủ nghĩa, IPA, ví dụ và level A1–C2. Room tự cấp ID; ID trong JSON không được dùng làm khóa DB. Bản vá chỉ thay giá trị khớp dữ liệu cũ, giữ sửa cá nhân. Lỗi load → trạng thái error → Retry gọi load() lại. Seed và corrections là hai transaction riêng.</p>
+<details class="sources">
+<summary>Nguồn đối chiếu</summary>
+<ul>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/data/repository/LearningRepository.kt">data/repository/LearningRepository.kt</a>
+</li>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/ui/learning/LearningViewModel.kt">ui/learning/LearningViewModel.kt</a>
+</li>
+<li>
+<a href="../data/SEED_SOURCES.md">data/SEED_SOURCES.md</a>
+</li>
+</ul>
+</details>
+</section>
+<section id="word-state">
+<span class="kind">State diagram</span>
+<h2>Vòng đời từ &amp; thuộc tính độc lập</h2>
+<p class="intro">Learned được xác định bằng learned_at khác null; Favorite và số lần sai là thuộc tính, không phải các trạng thái loại trừ nhau.</p>
+<div class="canvas" tabindex="0" aria-label="Sơ đồ cuộn ngang">
+<svg viewBox="0 0 1000 460" role="img" aria-label="Chuyển trạng thái học">
+<title>Chuyển trạng thái học</title>
+<defs>
+<marker id="arrow4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path d="M0 0L10 5L0 10Z" class="arrow"/>
+</marker>
+</defs>
+<path class="edge" marker-end="url(#arrow4)" d="M500.0 120 C500.0 160.0 340.0 160.0 340.0 200"/>
+<text class="edge-label" x="420.0" y="153.0" text-anchor="middle">không Learn</text>
+<path class="edge" marker-end="url(#arrow4)" d="M500.0 120 C500.0 160.0 660.0 160.0 660.0 200"/>
+<text class="edge-label" x="580.0" y="153.0" text-anchor="middle">ghi learned_at</text>
+<path class="edge" marker-end="url(#arrow4)" d="M660.0 270 C660.0 310.0 340.0 310.0 340.0 350"/>
+<text class="edge-label" x="500.0" y="303.0" text-anchor="middle">luyện từ đã học</text>
+<path class="edge" marker-end="url(#arrow4)" d="M660.0 270 C660.0 310.0 660.0 310.0 660.0 350"/>
+<text class="edge-label" x="660.0" y="303.0" text-anchor="middle">luyện từ đã học</text>
+<rect class="node" x="358.0" y="50" width="284" height="70" rx="8"/>
+<text class="node-title" x="500.0" y="77" text-anchor="middle">UNLEARNED</text>
+<text class="node-detail" x="500.0" y="101" text-anchor="middle">learned_at = null</text>
+<rect class="node" x="198.0" y="200" width="284" height="70" rx="8"/>
+<text class="node-title" x="340.0" y="227" text-anchor="middle">Vẫn UNLEARNED</text>
+<text class="node-detail" x="340.0" y="251" text-anchor="middle">Challenge sai / toggle favorite</text>
+<rect class="node" x="518.0" y="200" width="284" height="70" rx="8"/>
+<text class="node-title" x="660.0" y="227" text-anchor="middle">LEARNED</text>
+<text class="node-detail" x="660.0" y="251" text-anchor="middle">Learn / Add / Challenge đúng</text>
+<rect class="node" x="198.0" y="350" width="284" height="70" rx="8"/>
+<text class="node-title" x="340.0" y="377" text-anchor="middle">Trả lời đúng</text>
+<text class="node-detail" x="340.0" y="401" text-anchor="middle">correct_count + 1</text>
+<rect class="node" x="518.0" y="350" width="284" height="70" rx="8"/>
+<text class="node-title" x="660.0" y="377" text-anchor="middle">Trả lời sai</text>
+<text class="node-detail" x="660.0" y="401" text-anchor="middle">wrong_count + 1</text>
+</svg>
+</div>
+<details>
+<summary>Đọc các quan hệ bằng văn bản</summary>
+<p>UNLEARNED → Vẫn UNLEARNED (không Learn); UNLEARNED → LEARNED (ghi learned_at); LEARNED → Trả lời đúng (luyện từ đã học); LEARNED → Trả lời sai (luyện từ đã học)</p>
+</details>
+<div class="table-wrap" tabindex="0">
+<table>
+<thead>
+<tr>
+<th scope="col">Điều kiện</th>
+<th scope="col">Ý nghĩa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>wrong_count &gt; 0</td>
+<td>Wrong Words; đúng về sau không xóa lỗi cũ</td>
+</tr>
+<tr>
+<td>wrong_count ≥ 3</td>
+<td>Frequently Missed; Stats lấy tối đa 5 từ sai nhiều nhất</td>
+</tr>
+<tr>
+<td>is_favorite = true</td>
+<td>Có thể cùng tồn tại với Unlearned hoặc Learned</td>
+</tr>
+<tr>
+<td>Challenge sai</td>
+<td>Lưu quiz_answers; không tăng counter / không tạo learned progress</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Không có thao tác unlearn trong LearningRepository hiện tại. Hộp “Vẫn UNLEARNED” là self-transition được trải ra để tránh cạnh vòng khó đọc.</p>
+<details class="sources">
+<summary>Nguồn đối chiếu</summary>
+<ul>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/data/repository/LearningRepository.kt">data/repository/LearningRepository.kt</a>
+</li>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/data/repository/QuizSessionRepository.kt">data/repository/QuizSessionRepository.kt</a>
+</li>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/ui/learning/LearningStatsScreen.kt">ui/learning/LearningStatsScreen.kt</a>
+</li>
+</ul>
+</details>
+</section>
+<section id="selection">
+<span class="kind">Decision matrix</span>
+<h2>Chọn từ &amp; tạo câu hỏi</h2>
+<p class="intro">QuestionEngine dùng chung cho bốn mode. Mặc định 10 câu; engine chặn count trong 1–20. Số câu thực tế phụ thuộc pool.</p>
+<div class="table-wrap" tabindex="0">
+<table>
+<thead>
+<tr>
+<th scope="col">Mode</th>
+<th scope="col">Pool mục tiêu</th>
+<th scope="col">Cách lấy mẫu</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DAILY</td>
+<td>Learned</td>
+<td>Dành tối đa 3 vị trí cho nhóm sai có trọng số; phần còn lại random từ pool chưa chọn; trộn lại</td>
+</tr>
+<tr>
+<td>REVIEW</td>
+<td>Learned và wrong_count &gt; 0</td>
+<td>Lấy mẫu có trọng số, không lặp</td>
+</tr>
+<tr>
+<td>CHALLENGE</td>
+<td>Unlearned</td>
+<td>Shuffle rồi take(limit)</td>
+</tr>
+<tr>
+<td>GAME</td>
+<td>Learned</td>
+<td>Shuffle rồi take(limit)</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="canvas" tabindex="0" aria-label="Sơ đồ cuộn ngang">
+<svg viewBox="0 0 1000 610" role="img" aria-label="Tạo câu hỏi">
+<title>Tạo câu hỏi</title>
+<defs>
+<marker id="arrow5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path d="M0 0L10 5L0 10Z" class="arrow"/>
+</marker>
+</defs>
+<path class="edge" marker-end="url(#arrow5)" d="M500.0 120 C500.0 160.0 500.0 160.0 500.0 200"/>
+<path class="edge" marker-end="url(#arrow5)" d="M500.0 270 C500.0 310.0 180.0 310.0 180.0 350"/>
+<path class="edge" marker-end="url(#arrow5)" d="M500.0 270 C500.0 310.0 500.0 310.0 500.0 350"/>
+<path class="edge" marker-end="url(#arrow5)" d="M500.0 270 C500.0 310.0 820.0 310.0 820.0 350"/>
+<path class="edge" marker-end="url(#arrow5)" d="M180.0 420 C180.0 460.0 500.0 460.0 500.0 500"/>
+<path class="edge" marker-end="url(#arrow5)" d="M500.0 420 C500.0 460.0 500.0 460.0 500.0 500"/>
+<path class="edge" marker-end="url(#arrow5)" d="M820.0 420 C820.0 460.0 500.0 460.0 500.0 500"/>
+<rect class="node" x="358.0" y="50" width="284" height="70" rx="8"/>
+<text class="node-title" x="500.0" y="77" text-anchor="middle">Lọc nghĩa hợp lệ</text>
+<text class="node-detail" x="500.0" y="101" text-anchor="middle">không rỗng / không placeholder</text>
+<rect class="node" x="358.0" y="200" width="284" height="70" rx="8"/>
+<text class="node-title" x="500.0" y="227" text-anchor="middle">Chọn pool theo mode</text>
+<text class="node-detail" x="500.0" y="251" text-anchor="middle">weighted: 1 + 2 × wrong_count</text>
+<rect class="node" x="38.0" y="350" width="284" height="70" rx="8"/>
+<text class="node-title" x="180.0" y="377" text-anchor="middle">MULTIPLE_CHOICE</text>
+<text class="node-detail" x="180.0" y="401" text-anchor="middle">nghĩa → tối đa 4 từ tiếng Anh</text>
+<rect class="node" x="358.0" y="350" width="284" height="70" rx="8"/>
+<text class="node-title" x="500.0" y="377" text-anchor="middle">MEANING_TO_WORD</text>
+<text class="node-detail" x="500.0" y="401" text-anchor="middle">nghĩa → nhập từ tiếng Anh</text>
+<rect class="node" x="678.0" y="350" width="284" height="70" rx="8"/>
+<text class="node-title" x="820.0" y="377" text-anchor="middle">FILL_BLANK</text>
+<text class="node-detail" x="820.0" y="401" text-anchor="middle">nghĩa + mask → nhập cả từ</text>
+<rect class="node" x="358.0" y="500" width="284" height="70" rx="8"/>
+<text class="node-title" x="500.0" y="527" text-anchor="middle">Snapshot câu hỏi vào Room</text>
+<text class="node-detail" x="500.0" y="551" text-anchor="middle">prompt • hint • options • answer</text>
+</svg>
+</div>
+<details>
+<summary>Đọc các quan hệ bằng văn bản</summary>
+<p>Lọc nghĩa hợp lệ → Chọn pool theo mode; Chọn pool theo mode → MULTIPLE_CHOICE; Chọn pool theo mode → MEANING_TO_WORD; Chọn pool theo mode → FILL_BLANK; MULTIPLE_CHOICE → Snapshot câu hỏi vào Room; MEANING_TO_WORD → Snapshot câu hỏi vào Room; FILL_BLANK → Snapshot câu hỏi vào Room</p>
+</details>
+<p>Weighted sort dùng −ln(U) / weight, không thay thế phần random còn lại của DAILY. Distractor lấy từ toàn bộ catalogue, có thể gồm từ chưa học. Chấm đáp án chuẩn hóa trim, lowercase, khoảng trắng và dấu nháy cong. Fill Blank che chữ xen kẽ; không phải điền vào câu ví dụ.</p>
+<details class="sources">
+<summary>Nguồn đối chiếu</summary>
+<ul>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/domain/quiz/QuestionEngine.kt">domain/quiz/QuestionEngine.kt</a>
+</li>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/data/repository/QuizSessionRepository.kt">data/repository/QuizSessionRepository.kt</a>
+</li>
+<li>
+<a href="../app/src/test/java/com/vocabmaster/domain/QuestionEngineTest.kt">app/src/test/java/com/vocabmaster/domain/QuestionEngineTest.kt</a>
+</li>
+</ul>
+</details>
+</section>
+<section id="quiz-sequence">
+<span class="kind">Sequence</span>
+<h2>Tạo &amp; nộp câu trả lời Quiz</h2>
+<p class="intro">Repository là nơi đảm bảo dữ liệu nguyên tử. Busy guard của ViewModel chỉ là lớp chặn thao tác phía UI.</p>
+<div class="canvas" tabindex="0" aria-label="Sequence cuộn ngang">
+<svg viewBox="0 0 1000 836" role="img" aria-label="Trình tự quiz">
+<title>Trình tự quiz</title>
+<defs>
+<marker id="seq6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+<path d="M0 0L10 5L0 10Z" class="arrow"/>
+</marker>
+</defs>
+<text x="70.0" y="30" text-anchor="middle" class="node-title">UI / VM</text>
+<path class="lifeline" d="M70.0 48V821"/>
+<text x="356.6666666666667" y="30" text-anchor="middle" class="node-title">QuizRepository</text>
+<path class="lifeline" d="M356.6666666666667 48V821"/>
+<text x="643.3333333333334" y="30" text-anchor="middle" class="node-title">Engine</text>
+<path class="lifeline" d="M643.3333333333334 48V821"/>
+<text x="930.0" y="30" text-anchor="middle" class="node-title">Room</text>
+<path class="lifeline" d="M930.0 48V821"/>
+<path class="edge" marker-end="url(#seq6)" d="M70.0 100H356.6666666666667"/>
+<text class="edge-label" x="213.33333333333334" y="90" text-anchor="middle">1. start(mode, type)</text>
+<path class="edge" marker-end="url(#seq6)" d="M356.6666666666667 166H930.0"/>
+<text class="edge-label" x="643.3333333333334" y="156" text-anchor="middle">2. ensureSeed; transaction: tìm ACTIVE</text>
+<path class="edge" marker-end="url(#seq6)" d="M930.0 232H356.6666666666667"/>
+<text class="edge-label" x="643.3333333333334" y="222" text-anchor="middle">3. Có ACTIVE → trả phiên cũ; không có → tạo</text>
+<path class="edge" marker-end="url(#seq6)" d="M356.6666666666667 298H643.3333333333334"/>
+<text class="edge-label" x="500.0" y="288" text-anchor="middle">4. select pool; create từng câu</text>
+<path class="edge" marker-end="url(#seq6)" d="M356.6666666666667 364H930.0"/>
+<text class="edge-label" x="643.3333333333334" y="354" text-anchor="middle">5. Lưu history + toàn bộ snapshot trong transaction</text>
+<path class="edge" marker-end="url(#seq6)" d="M930.0 430H70.0"/>
+<text class="edge-label" x="500.0" y="420" text-anchor="middle">6. SavedQuiz → hiển thị</text>
+<path class="edge" marker-end="url(#seq6)" d="M70.0 496H356.6666666666667"/>
+<text class="edge-label" x="213.33333333333334" y="486" text-anchor="middle">7. answer(id, position, value)</text>
+<path class="edge" marker-end="url(#seq6)" d="M356.6666666666667 562H930.0"/>
+<text class="edge-label" x="643.3333333333334" y="552" text-anchor="middle">8. Transaction: load + kiểm tra ACTIVE / pending đầu</text>
+<path class="edge" marker-end="url(#seq6)" d="M356.6666666666667 628H643.3333333333334"/>
+<text class="edge-label" x="500.0" y="618" text-anchor="middle">9. isCorrect(value, expected)</text>
+<path class="edge" marker-end="url(#seq6)" d="M356.6666666666667 694H930.0"/>
+<text class="edge-label" x="643.3333333333334" y="684" text-anchor="middle">10. Ghi answer + progress có điều kiện + score/status</text>
+<path class="edge" marker-end="url(#seq6)" d="M930.0 760H70.0"/>
+<text class="edge-label" x="500.0" y="750" text-anchor="middle">11. SavedQuiz → feedback → next</text>
+</svg>
+</div>
+<details>
+<summary>Đọc trình tự bằng văn bản</summary>
+<ol>
+<li>UI / VM → QuizRepository: start(mode, type)</li>
+<li>QuizRepository → Room: ensureSeed; transaction: tìm ACTIVE</li>
+<li>Room → QuizRepository: Có ACTIVE → trả phiên cũ; không có → tạo</li>
+<li>QuizRepository → Engine: select pool; create từng câu</li>
+<li>QuizRepository → Room: Lưu history + toàn bộ snapshot trong transaction</li>
+<li>Room → UI / VM: SavedQuiz → hiển thị</li>
+<li>UI / VM → QuizRepository: answer(id, position, value)</li>
+<li>QuizRepository → Room: Transaction: load + kiểm tra ACTIVE / pending đầu</li>
+<li>QuizRepository → Engine: isCorrect(value, expected)</li>
+<li>QuizRepository → Room: Ghi answer + progress có điều kiện + score/status</li>
+<li>Room → UI / VM: SavedQuiz → feedback → next</li>
+</ol>
+</details>
+<p>Pending đầu không khớp position, hoặc phiên không ACTIVE → trả dữ liệu cũ, không đếm lần hai. Câu cuối đặt COMPLETED và finished_at; các câu khác giữ ACTIVE. Nếu ghi lỗi, transaction rollback và UI hiển thị lỗi. Challenge sai chỉ ghi answer/session.</p>
+<details class="sources">
+<summary>Nguồn đối chiếu</summary>
+<ul>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/data/repository/QuizSessionRepository.kt">data/repository/QuizSessionRepository.kt</a>
+</li>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/ui/learning/QuizSessionViewModel.kt">ui/learning/QuizSessionViewModel.kt</a>
+</li>
+<li>
+<a href="../app/src/androidTest/java/com/vocabmaster/FinalWorkflowTest.kt">app/src/androidTest/java/com/vocabmaster/FinalWorkflowTest.kt</a>
+</li>
+</ul>
+</details>
+</section>
+<section id="quiz-state">
+<span class="kind">State diagram</span>
+<h2>Trạng thái phiên &amp; phục hồi</h2>
+<p class="intro">ACTIVE, COMPLETED và ABANDONED được lưu DB. Feedback, busy và error thuộc trạng thái UI, không phải status trong bảng.</p>
+<div class="canvas" tabindex="0" aria-label="Sơ đồ cuộn ngang">
+<svg viewBox="0 0 1000 610" role="img" aria-label="Trạng thái quiz">
+<title>Trạng thái quiz</title>
+<defs>
+<marker id="arrow7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path d="M0 0L10 5L0 10Z" class="arrow"/>
+</marker>
+</defs>
+<path class="edge" marker-end="url(#arrow7)" d="M500.0 120 C500.0 160.0 500.0 160.0 500.0 200"/>
+<text class="edge-label" x="500.0" y="153.0" text-anchor="middle">pool hợp lệ</text>
+<path class="edge" marker-end="url(#arrow7)" d="M500.0 270 C500.0 310.0 180.0 310.0 180.0 350"/>
+<text class="edge-label" x="340.0" y="303.0" text-anchor="middle">nộp câu</text>
+<path class="edge" marker-end="url(#arrow7)" d="M500.0 270 C500.0 310.0 500.0 310.0 500.0 350"/>
+<text class="edge-label" x="500.0" y="303.0" text-anchor="middle">câu cuối</text>
+<path class="edge" marker-end="url(#arrow7)" d="M500.0 270 C500.0 310.0 820.0 310.0 820.0 350"/>
+<text class="edge-label" x="660.0" y="303.0" text-anchor="middle">kết thúc sớm</text>
+<path class="edge" marker-end="url(#arrow7)" d="M500.0 420 C500.0 460.0 500.0 460.0 500.0 500"/>
+<text class="edge-label" x="500.0" y="453.0" text-anchor="middle">reset()</text>
+<path class="edge" marker-end="url(#arrow7)" d="M820.0 420 C820.0 460.0 500.0 460.0 500.0 500"/>
+<text class="edge-label" x="660.0" y="453.0" text-anchor="middle">UI rỗng</text>
+<rect class="node" x="358.0" y="50" width="284" height="70" rx="8"/>
+<text class="node-title" x="500.0" y="77" text-anchor="middle">Chưa có phiên trong UI</text>
+<text class="node-detail" x="500.0" y="101" text-anchor="middle">init gọi repository.active()</text>
+<rect class="node" x="358.0" y="200" width="284" height="70" rx="8"/>
+<text class="node-title" x="500.0" y="227" text-anchor="middle">ACTIVE</text>
+<text class="node-detail" x="500.0" y="251" text-anchor="middle">start mới / resume phiên cũ</text>
+<rect class="node" x="38.0" y="350" width="284" height="70" rx="8"/>
+<text class="node-title" x="180.0" y="377" text-anchor="middle">ACTIVE + pending tiếp</text>
+<text class="node-detail" x="180.0" y="401" text-anchor="middle">answer chưa phải câu cuối</text>
+<rect class="node" x="358.0" y="350" width="284" height="70" rx="8"/>
+<text class="node-title" x="500.0" y="377" text-anchor="middle">COMPLETED</text>
+<text class="node-detail" x="500.0" y="401" text-anchor="middle">answer cuối • finished_at</text>
+<rect class="node" x="678.0" y="350" width="284" height="70" rx="8"/>
+<text class="node-title" x="820.0" y="377" text-anchor="middle">ABANDONED</text>
+<text class="node-detail" x="820.0" y="401" text-anchor="middle">abandon() • finished_at</text>
+<rect class="node" x="358.0" y="500" width="284" height="70" rx="8"/>
+<text class="node-title" x="500.0" y="527" text-anchor="middle">UI reset / tạo phiên mới</text>
+<text class="node-detail" x="500.0" y="551" text-anchor="middle">không xóa lịch sử Room</text>
+</svg>
+</div>
+<details>
+<summary>Đọc các quan hệ bằng văn bản</summary>
+<p>Chưa có phiên trong UI → ACTIVE (pool hợp lệ); ACTIVE → ACTIVE + pending tiếp (nộp câu); ACTIVE → COMPLETED (câu cuối); ACTIVE → ABANDONED (kết thúc sớm); COMPLETED → UI reset / tạo phiên mới (reset()); ABANDONED → UI reset / tạo phiên mới (UI rỗng)</p>
+</details>
+<p>Đổi tab hoặc đóng app giữ ACTIVE; mở lại lấy phiên ACTIVE mới nhất. start() trả phiên đang làm ngay cả khi người dùng chọn mode khác. ACTIVE + pending tiếp là self-transition được trải ra. Feedback không được khôi phục sau process restart; câu đã nộp vẫn còn trong DB.</p>
+<details class="sources">
+<summary>Nguồn đối chiếu</summary>
+<ul>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/ui/learning/QuizSessionViewModel.kt">ui/learning/QuizSessionViewModel.kt</a>
+</li>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/data/repository/QuizSessionRepository.kt">data/repository/QuizSessionRepository.kt</a>
+</li>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/data/local/dao/LearningDao.kt">data/local/dao/LearningDao.kt</a>
+</li>
+</ul>
+</details>
+</section>
+<section id="search">
+<span class="kind">Sequence</span>
+<h2>Tra cứu local-first &amp; Add</h2>
+<p class="intro">Tra cứu không tự thêm vào kho học. Người dùng xác nhận Add; nghĩa dịch từ API được phép sửa trước khi lưu.</p>
+<div class="canvas" tabindex="0" aria-label="Sequence cuộn ngang">
+<svg viewBox="0 0 1000 638" role="img" aria-label="Trình tự Search">
+<title>Trình tự Search</title>
+<defs>
+<marker id="seq8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+<path d="M0 0L10 5L0 10Z" class="arrow"/>
+</marker>
+</defs>
+<text x="70.0" y="30" text-anchor="middle" class="node-title">UI / SearchVM</text>
+<path class="lifeline" d="M70.0 48V623"/>
+<text x="356.6666666666667" y="30" text-anchor="middle" class="node-title">UseCase / Repo</text>
+<path class="lifeline" d="M356.6666666666667 48V623"/>
+<text x="643.3333333333334" y="30" text-anchor="middle" class="node-title">Local / Room</text>
+<path class="lifeline" d="M643.3333333333334 48V623"/>
+<text x="930.0" y="30" text-anchor="middle" class="node-title">MyMemory</text>
+<path class="lifeline" d="M930.0 48V623"/>
+<path class="edge" marker-end="url(#seq8)" d="M70.0 100H356.6666666666667"/>
+<text class="edge-label" x="213.33333333333334" y="90" text-anchor="middle">1. lookup: validate 1–80 ký tự, chữ Anh / dấu cho phép</text>
+<path class="edge" marker-end="url(#seq8)" d="M356.6666666666667 166H643.3333333333334"/>
+<text class="edge-label" x="500.0" y="156" text-anchor="middle">2. ensureSeed; normalize; findWord exact match</text>
+<path class="edge" marker-end="url(#seq8)" d="M643.3333333333334 232H356.6666666666667"/>
+<text class="edge-label" x="500.0" y="222" text-anchor="middle">3. Hit → WordSearchResult(localId); kết thúc lookup</text>
+<path class="edge" marker-end="url(#seq8)" d="M356.6666666666667 298H930.0"/>
+<text class="edge-label" x="643.3333333333334" y="288" text-anchor="middle">4. Miss → HTTPS GET en|vi</text>
+<path class="edge" marker-end="url(#seq8)" d="M930.0 364H356.6666666666667"/>
+<text class="edge-label" x="643.3333333333334" y="354" text-anchor="middle">5. Dịch / null / lỗi HTTP hoặc quota</text>
+<path class="edge" marker-end="url(#seq8)" d="M356.6666666666667 430H70.0"/>
+<text class="edge-label" x="213.33333333333334" y="420" text-anchor="middle">6. Result / not found / error + retry</text>
+<path class="edge" marker-end="url(#seq8)" d="M70.0 496H643.3333333333334"/>
+<text class="edge-label" x="356.6666666666667" y="486" text-anchor="middle">7. Add local → learn(id); Add API → addTranslation</text>
+<path class="edge" marker-end="url(#seq8)" d="M643.3333333333334 562H70.0"/>
+<text class="edge-label" x="356.6666666666667" y="552" text-anchor="middle">8. Transaction xong → addedId; Learned</text>
+</svg>
+</div>
+<details>
+<summary>Đọc trình tự bằng văn bản</summary>
+<ol>
+<li>UI / SearchVM → UseCase / Repo: lookup: validate 1–80 ký tự, chữ Anh / dấu cho phép</li>
+<li>UseCase / Repo → Local / Room: ensureSeed; normalize; findWord exact match</li>
+<li>Local / Room → UseCase / Repo: Hit → WordSearchResult(localId); kết thúc lookup</li>
+<li>UseCase / Repo → MyMemory: Miss → HTTPS GET en|vi</li>
+<li>MyMemory → UseCase / Repo: Dịch / null / lỗi HTTP hoặc quota</li>
+<li>UseCase / Repo → UI / SearchVM: Result / not found / error + retry</li>
+<li>UI / SearchVM → Local / Room: Add local → learn(id); Add API → addTranslation</li>
+<li>Local / Room → UI / SearchVM: Transaction xong → addedId; Learned</li>
+</ol>
+</details>
+<p>Các bước gọi API chỉ chạy ở nhánh miss. Lỗi mạng không ngăn dùng Words offline. Đổi query hủy Job lookup cũ; saving ngăn đổi query và gửi Add lặp. Nếu đã có từ khi Add API, repository giữ dữ liệu từ hiện có rồi learn; không ghi đè nghĩa.</p>
+<details class="sources">
+<summary>Nguồn đối chiếu</summary>
+<ul>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/domain/usecase/SearchWordUseCase.kt">domain/usecase/SearchWordUseCase.kt</a>
+</li>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/data/repository/SearchRepository.kt">data/repository/SearchRepository.kt</a>
+</li>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/data/remote/TranslationGateway.kt">data/remote/TranslationGateway.kt</a>
+</li>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/ui/learning/SearchViewModel.kt">ui/learning/SearchViewModel.kt</a>
+</li>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/data/repository/LearningRepository.kt">data/repository/LearningRepository.kt</a>
+</li>
+</ul>
+</details>
+</section>
+<section id="erd">
+<span class="kind">ERD • physical keys</span>
+<h2>Mô hình dữ liệu MVP</h2>
+<p class="intro">Cạnh đi từ bảng cha đến bảng con. Nhãn cho biết số bản ghi con của mỗi cha; tất cả FK vẽ ở đây đều ON DELETE CASCADE.</p>
+<div class="canvas" tabindex="0" aria-label="Sơ đồ cuộn ngang">
+<svg viewBox="0 0 1000 460" role="img" aria-label="ERD MVP">
+<title>ERD MVP</title>
+<defs>
+<marker id="arrow9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path d="M0 0L10 5L0 10Z" class="arrow"/>
+</marker>
+</defs>
+<path class="edge" marker-end="url(#arrow9)" d="M340.0 120 C340.0 160.0 340.0 160.0 340.0 200"/>
+<text class="edge-label" x="340.0" y="153.0" text-anchor="middle">1 → 0..1</text>
+<path class="edge" marker-end="url(#arrow9)" d="M340.0 120 C340.0 160.0 660.0 160.0 660.0 200"/>
+<text class="edge-label" x="500.0" y="153.0" text-anchor="middle">1 → 0..N</text>
+<path class="edge" marker-end="url(#arrow9)" d="M660.0 120 C660.0 160.0 660.0 160.0 660.0 200"/>
+<text class="edge-label" x="660.0" y="153.0" text-anchor="middle">1 → 0..N</text>
+<rect class="node" x="198.0" y="50" width="284" height="70" rx="8"/>
+<text class="node-title" x="340.0" y="77" text-anchor="middle">words</text>
+<text class="node-detail" x="340.0" y="101" text-anchor="middle">PK id • word • meaning • cefr_level</text>
+<rect class="node" x="518.0" y="50" width="284" height="70" rx="8"/>
+<text class="node-title" x="660.0" y="77" text-anchor="middle">quiz_history</text>
+<text class="node-detail" x="660.0" y="101" text-anchor="middle">PK id • mode • score • status</text>
+<rect class="node" x="198.0" y="200" width="284" height="70" rx="8"/>
+<text class="node-title" x="340.0" y="227" text-anchor="middle">user_words</text>
+<text class="node-detail" x="340.0" y="251" text-anchor="middle">PK/FK word_id • learned_at</text>
+<rect class="node" x="518.0" y="200" width="284" height="70" rx="8"/>
+<text class="node-title" x="660.0" y="227" text-anchor="middle">quiz_answers</text>
+<text class="node-detail" x="660.0" y="251" text-anchor="middle">PK (quiz_id, position) • FK word_id</text>
+<rect class="node" x="358.0" y="350" width="284" height="70" rx="8"/>
+<text class="node-title" x="500.0" y="377" text-anchor="middle">app_metadata</text>
+<text class="node-detail" x="500.0" y="401" text-anchor="middle">PK key • value; không có FK</text>
+</svg>
+</div>
+<details>
+<summary>Đọc các quan hệ bằng văn bản</summary>
+<p>words → user_words (1 → 0..1); words → quiz_answers (1 → 0..N); quiz_history → quiz_answers (1 → 0..N)</p>
+</details>
+<div class="table-wrap" tabindex="0">
+<table>
+<thead>
+<tr>
+<th scope="col">Bảng</th>
+<th scope="col">Các trường quan trọng khác</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>words</td>
+<td>ipa, example, part_of_speech; còn các trường legacy</td>
+</tr>
+<tr>
+<td>user_words</td>
+<td>correct_count, wrong_count, last_review, last_wrong, is_favorite</td>
+</tr>
+<tr>
+<td>quiz_history</td>
+<td>date, question_type, total_questions, finished_at</td>
+</tr>
+<tr>
+<td>quiz_answers</td>
+<td>question_type, prompt, hint, options_json, correct_answer, user_answer?, is_correct?, answered_at?</td>
+</tr>
+<tr>
+<td>app_metadata</td>
+<td>seed_version và seed_corrections</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>user_words có thể tồn tại chỉ vì Favorite. LearningWord là projection LEFT JOIN, không phải bảng. quiz_answers giữ snapshot; sửa word không đổi câu hỏi cũ. Tuy nhiên xóa word sẽ cascade xóa answer, vì vậy snapshot không độc lập khỏi vòng đời word.</p>
+<details class="sources">
+<summary>Nguồn đối chiếu</summary>
+<ul>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/data/local/entity/LearningEntities.kt">data/local/entity/LearningEntities.kt</a>
+</li>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/data/local/entity/WordEntity.kt">data/local/entity/WordEntity.kt</a>
+</li>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/data/local/dao/LearningDao.kt">data/local/dao/LearningDao.kt</a>
+</li>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/data/local/AppDatabase.kt">data/local/AppDatabase.kt</a>
+</li>
+</ul>
+</details>
+</section>
+<section id="legacy-data">
+<span class="kind">ERD • retained schema</span>
+<h2>Dữ liệu legacy còn được giữ</h2>
+<p class="intro">Room v6 có tổng cộng 11 bảng: 5 bảng ở ERD MVP (tính words) và 6 bảng bổ sung ở đây. Legacy không có route trong NavHost hiện hành.</p>
+<div class="canvas" tabindex="0" aria-label="Sơ đồ cuộn ngang">
+<svg viewBox="0 0 1000 610" role="img" aria-label="ERD legacy">
+<title>ERD legacy</title>
+<defs>
+<marker id="arrow10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path d="M0 0L10 5L0 10Z" class="arrow"/>
+</marker>
+</defs>
+<path class="edge" marker-end="url(#arrow10)" d="M500.0 120 C500.0 160.0 340.0 160.0 340.0 200"/>
+<text class="edge-label" x="420.0" y="153.0" text-anchor="middle">1 → 0..N</text>
+<path class="edge" marker-end="url(#arrow10)" d="M500.0 120 C500.0 160.0 660.0 160.0 660.0 200"/>
+<text class="edge-label" x="580.0" y="153.0" text-anchor="middle">1 → 0..N</text>
+<path class="edge" marker-end="url(#arrow10)" d="M340.0 350 C340.0 310.0 340.0 310.0 340.0 270"/>
+<text class="edge-label" x="340.0" y="303.0" text-anchor="middle">1 → 0..N</text>
+<path class="edge" marker-end="url(#arrow10)" d="M660.0 350 C660.0 310.0 660.0 310.0 660.0 270"/>
+<text class="edge-label" x="660.0" y="303.0" text-anchor="middle">1 → 0..N</text>
+<path class="edge" marker-end="url(#arrow10)" d="M340.0 420 C340.0 460.0 340.0 460.0 340.0 500"/>
+<text class="edge-label" x="340.0" y="453.0" text-anchor="middle">1 → 0..N</text>
+<path class="edge" marker-end="url(#arrow10)" d="M660.0 420 C660.0 460.0 340.0 460.0 340.0 500"/>
+<text class="edge-label" x="500.0" y="453.0" text-anchor="middle">1 → 0..N</text>
+<rect class="node" x="358.0" y="50" width="284" height="70" rx="8"/>
+<text class="node-title" x="500.0" y="77" text-anchor="middle">documents</text>
+<text class="node-detail" x="500.0" y="101" text-anchor="middle">PK id • uri • extracted_text</text>
+<rect class="node" x="198.0" y="200" width="284" height="70" rx="8"/>
+<text class="node-title" x="340.0" y="227" text-anchor="middle">document_words</text>
+<text class="node-detail" x="340.0" y="251" text-anchor="middle">PK/FK (documentId, wordId)</text>
+<rect class="node" x="518.0" y="200" width="284" height="70" rx="8"/>
+<text class="node-title" x="660.0" y="227" text-anchor="middle">document_collocations</text>
+<text class="node-detail" x="660.0" y="251" text-anchor="middle">PK/FK (documentId, collocationId)</text>
+<rect class="node" x="198.0" y="350" width="284" height="70" rx="8"/>
+<text class="node-title" x="340.0" y="377" text-anchor="middle">words</text>
+<text class="node-detail" x="340.0" y="401" text-anchor="middle">PK id • shared catalogue</text>
+<rect class="node" x="518.0" y="350" width="284" height="70" rx="8"/>
+<text class="node-title" x="660.0" y="377" text-anchor="middle">collocations</text>
+<text class="node-detail" x="660.0" y="401" text-anchor="middle">PK id • phrase • confidence</text>
+<rect class="node" x="198.0" y="500" width="284" height="70" rx="8"/>
+<text class="node-title" x="340.0" y="527" text-anchor="middle">flashcards</text>
+<text class="node-detail" x="340.0" y="551" text-anchor="middle">PK id • word_id? • collocation_id?</text>
+<rect class="node" x="518.0" y="500" width="284" height="70" rx="8"/>
+<text class="node-title" x="660.0" y="527" text-anchor="middle">study_sessions</text>
+<text class="node-detail" x="660.0" y="551" text-anchor="middle">PK id • counters • duration</text>
+</svg>
+</div>
+<details>
+<summary>Đọc các quan hệ bằng văn bản</summary>
+<p>documents → document_words (1 → 0..N); documents → document_collocations (1 → 0..N); words → document_words (1 → 0..N); collocations → document_collocations (1 → 0..N); words → flashcards (1 → 0..N); collocations → flashcards (1 → 0..N)</p>
+</details>
+<p>Hai cạnh đi lên nối words.id → document_words.wordId và collocations.id → document_collocations.collocationId. Tất cả FK này cascade. study_sessions không có FK. source_document_id trong words/collocations là trường tham chiếu logic, không được khai báo FK; không đồng nhất với join table.</p>
+<p>flashcards có hai FK nullable; schema không có CHECK bắt buộc đúng một trong hai phải khác null. Lịch SM-2 nằm ở ease_factor, interval, repetitions, next_review và last_review.</p>
+<details class="sources">
+<summary>Nguồn đối chiếu</summary>
+<ul>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/data/local/entity/DocumentLinks.kt">data/local/entity/DocumentLinks.kt</a>
+</li>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/data/local/entity/FlashcardEntity.kt">data/local/entity/FlashcardEntity.kt</a>
+</li>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/data/local/entity/DocumentEntity.kt">data/local/entity/DocumentEntity.kt</a>
+</li>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/data/local/entity/CollocationEntity.kt">data/local/entity/CollocationEntity.kt</a>
+</li>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/data/local/entity/StudySessionEntity.kt">data/local/entity/StudySessionEntity.kt</a>
+</li>
+</ul>
+</details>
+</section>
+<section id="migration">
+<span class="kind">Timeline</span>
+<h2>Tiến hóa schema &amp; dữ liệu seed</h2>
+<p class="intro">DatabaseModule đăng ký chuỗi v2→v6 và không dùng destructive fallback. Không thấy migration 1→2 trong cấu hình hiện tại.</p>
+<div class="canvas" tabindex="0" aria-label="Sơ đồ cuộn ngang">
+<svg viewBox="0 0 1000 760" role="img" aria-label="Chuỗi migration">
+<title>Chuỗi migration</title>
+<defs>
+<marker id="arrow11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path d="M0 0L10 5L0 10Z" class="arrow"/>
+</marker>
+</defs>
+<path class="edge" marker-end="url(#arrow11)" d="M500.0 120 C500.0 160.0 500.0 160.0 500.0 200"/>
+<path class="edge" marker-end="url(#arrow11)" d="M500.0 270 C500.0 310.0 500.0 310.0 500.0 350"/>
+<path class="edge" marker-end="url(#arrow11)" d="M500.0 420 C500.0 460.0 500.0 460.0 500.0 500"/>
+<path class="edge" marker-end="url(#arrow11)" d="M500.0 570 C500.0 610.0 500.0 610.0 500.0 650"/>
+<text class="edge-label" x="500.0" y="603.0" text-anchor="middle">LearningRepository</text>
+<rect class="node" x="358.0" y="50" width="284" height="70" rx="8"/>
+<text class="node-title" x="500.0" y="77" text-anchor="middle">v2 → v3</text>
+<text class="node-detail" x="500.0" y="101" text-anchor="middle">join tables + backfill tài liệu</text>
+<rect class="node" x="358.0" y="200" width="284" height="70" rx="8"/>
+<text class="node-title" x="500.0" y="227" text-anchor="middle">v3 → v4</text>
+<text class="node-detail" x="500.0" y="251" text-anchor="middle">enrichment + OCR metadata</text>
+<rect class="node" x="358.0" y="350" width="284" height="70" rx="8"/>
+<text class="node-title" x="500.0" y="377" text-anchor="middle">v4 → v5</text>
+<text class="node-detail" x="500.0" y="401" text-anchor="middle">selection • provenance • indexes</text>
+<rect class="node" x="358.0" y="500" width="284" height="70" rx="8"/>
+<text class="node-title" x="500.0" y="527" text-anchor="middle">v5 → v6</text>
+<text class="node-detail" x="500.0" y="551" text-anchor="middle">user_words • quiz tables • metadata</text>
+<rect class="node" x="358.0" y="650" width="284" height="70" rx="8"/>
+<text class="node-title" x="500.0" y="677" text-anchor="middle">Seed / corrections sau mở DB</text>
+<text class="node-detail" x="500.0" y="701" text-anchor="middle">marker riêng trong app_metadata</text>
+</svg>
+</div>
+<details>
+<summary>Đọc các quan hệ bằng văn bản</summary>
+<p>v2 → v3 → v3 → v4; v3 → v4 → v4 → v5; v4 → v5 → v5 → v6; v5 → v6 → Seed / corrections sau mở DB (LearningRepository)</p>
+</details>
+<p>v5→v6 chỉ chuyển words.mastery_level &gt; 0 sang Learned, dùng updated_at làm learned_at; import đơn thuần không được chuyển. Seed dùng findWord để giữ ID và bổ sung trường trống. Cài mới tạo thẳng schema v6 rồi seed.</p>
+<details class="sources">
+<summary>Nguồn đối chiếu</summary>
+<ul>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/data/local/Migrations.kt">data/local/Migrations.kt</a>
+</li>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/di/DatabaseModule.kt">di/DatabaseModule.kt</a>
+</li>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/data/repository/LearningRepository.kt">data/repository/LearningRepository.kt</a>
+</li>
+<li>
+<a href="../app/src/androidTest/java/com/vocabmaster/PersistenceTest.kt">app/src/androidTest/java/com/vocabmaster/PersistenceTest.kt</a>
+</li>
+</ul>
+</details>
+</section>
+<section id="stats">
+<span class="kind">Data lineage</span>
+<h2>Dòng dữ liệu thống kê</h2>
+<p class="intro">Các thước đo có tập dữ liệu khác nhau. Vì vậy “incorrect answers” toàn cục không nhất thiết bằng tổng wrong_count của các từ.</p>
+<div class="canvas" tabindex="0" aria-label="Sơ đồ cuộn ngang">
+<svg viewBox="0 0 1000 460" role="img" aria-label="Dòng dữ liệu Stats">
+<title>Dòng dữ liệu Stats</title>
+<defs>
+<marker id="arrow12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path d="M0 0L10 5L0 10Z" class="arrow"/>
+</marker>
+</defs>
+<path class="edge" marker-end="url(#arrow12)" d="M180.0 120 C180.0 160.0 500.0 160.0 500.0 200"/>
+<text class="edge-label" x="340.0" y="153.0" text-anchor="middle">Flow</text>
+<path class="edge" marker-end="url(#arrow12)" d="M500.0 120 C500.0 160.0 500.0 160.0 500.0 200"/>
+<text class="edge-label" x="500.0" y="153.0" text-anchor="middle">Flow</text>
+<path class="edge" marker-end="url(#arrow12)" d="M820.0 120 C820.0 160.0 500.0 160.0 500.0 200"/>
+<text class="edge-label" x="660.0" y="153.0" text-anchor="middle">Flow</text>
+<path class="edge" marker-end="url(#arrow12)" d="M500.0 270 C500.0 310.0 180.0 310.0 180.0 350"/>
+<path class="edge" marker-end="url(#arrow12)" d="M500.0 270 C500.0 310.0 500.0 310.0 500.0 350"/>
+<path class="edge" marker-end="url(#arrow12)" d="M500.0 270 C500.0 310.0 820.0 310.0 820.0 350"/>
+<rect class="node" x="38.0" y="50" width="284" height="70" rx="8"/>
+<text class="node-title" x="180.0" y="77" text-anchor="middle">words LEFT JOIN user_words</text>
+<text class="node-detail" x="180.0" y="101" text-anchor="middle">LearningRepository.words</text>
+<rect class="node" x="358.0" y="50" width="284" height="70" rx="8"/>
+<text class="node-title" x="500.0" y="77" text-anchor="middle">quiz_history</text>
+<text class="node-detail" x="500.0" y="101" text-anchor="middle">LearningRepository.history</text>
+<rect class="node" x="678.0" y="50" width="284" height="70" rx="8"/>
+<text class="node-title" x="820.0" y="77" text-anchor="middle">quiz_answers đã nộp</text>
+<text class="node-detail" x="820.0" y="101" text-anchor="middle">LearningRepository.answers</text>
+<rect class="node" x="358.0" y="200" width="284" height="70" rx="8"/>
+<text class="node-title" x="500.0" y="227" text-anchor="middle">LearningViewModel.combine</text>
+<text class="node-detail" x="500.0" y="251" text-anchor="middle">LearningState → Compose Stats</text>
+<rect class="node" x="38.0" y="350" width="284" height="70" rx="8"/>
+<text class="node-title" x="180.0" y="377" text-anchor="middle">Words / Mistakes</text>
+<text class="node-detail" x="180.0" y="401" text-anchor="middle">learned_at • wrong_count</text>
+<rect class="node" x="358.0" y="350" width="284" height="70" rx="8"/>
+<text class="node-title" x="500.0" y="377" text-anchor="middle">Average / Completed</text>
+<text class="node-detail" x="500.0" y="401" text-anchor="middle">chỉ history COMPLETED</text>
+<rect class="node" x="678.0" y="350" width="284" height="70" rx="8"/>
+<text class="node-title" x="820.0" y="377" text-anchor="middle">Correct / Incorrect / Streak</text>
+<text class="node-detail" x="820.0" y="401" text-anchor="middle">mọi answer đã nộp</text>
+</svg>
+</div>
+<details>
+<summary>Đọc các quan hệ bằng văn bản</summary>
+<p>words LEFT JOIN user_words → LearningViewModel.combine (Flow); quiz_history → LearningViewModel.combine (Flow); quiz_answers đã nộp → LearningViewModel.combine (Flow); LearningViewModel.combine → Words / Mistakes; LearningViewModel.combine → Average / Completed; LearningViewModel.combine → Correct / Incorrect / Streak</p>
+</details>
+<div class="table-wrap" tabindex="0">
+<table>
+<thead>
+<tr>
+<th scope="col">Chỉ số</th>
+<th scope="col">Công thức thực tế</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Words learned</td>
+<td>count(learned_at != null)</td>
+</tr>
+<tr>
+<td>Average score</td>
+<td>mean(score × 100 / total_questions) từng phiên COMPLETED, rồi toInt; không weighted theo số câu</td>
+</tr>
+<tr>
+<td>Correct / Incorrect</td>
+<td>count(is_correct=true/false) trong tất cả answer đã nộp, kể cả Challenge / phiên chưa xong</td>
+</tr>
+<tr>
+<td>Frequently missed</td>
+<td>wrong_count ≥ 3; sort giảm dần; take(5)</td>
+</tr>
+<tr>
+<td>Day streak</td>
+<td>Ngày địa phương của learned_at ∪ answered_at; bắt đầu hôm nay hoặc hôm qua, dừng ở ngày trống</td>
+</tr>
+</tbody>
+</table>
+</div>
+<details class="sources">
+<summary>Nguồn đối chiếu</summary>
+<ul>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/ui/learning/LearningStatsScreen.kt">ui/learning/LearningStatsScreen.kt</a>
+</li>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/ui/learning/LearningHomeScreen.kt">ui/learning/LearningHomeScreen.kt</a>
+</li>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/ui/learning/LearningViewModel.kt">ui/learning/LearningViewModel.kt</a>
+</li>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/data/local/dao/LearningDao.kt">data/local/dao/LearningDao.kt</a>
+</li>
+</ul>
+</details>
+</section>
+<section id="legacy-flow">
+<span class="kind">Process • legacy</span>
+<h2>Pipeline legacy &amp; phần chưa kết nối</h2>
+<p class="intro">Sơ đồ này mô tả mã còn trong repo, không mô tả tính năng truy cập được từ giao diện MVP.</p>
+<div class="canvas" tabindex="0" aria-label="Sơ đồ cuộn ngang">
+<svg viewBox="0 0 1000 910" role="img" aria-label="Các năng lực legacy">
+<title>Các năng lực legacy</title>
+<defs>
+<marker id="arrow13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path d="M0 0L10 5L0 10Z" class="arrow"/>
+</marker>
+</defs>
+<path class="edge" marker-end="url(#arrow13)" d="M500.0 120 C500.0 160.0 500.0 160.0 500.0 200"/>
+<path class="edge" marker-end="url(#arrow13)" d="M500.0 270 C500.0 310.0 500.0 310.0 500.0 350"/>
+<path class="edge" marker-end="url(#arrow13)" d="M500.0 420 C500.0 460.0 340.0 460.0 340.0 500"/>
+<text class="edge-label" x="420.0" y="453.0" text-anchor="middle">thao tác riêng</text>
+<path class="edge" marker-end="url(#arrow13)" d="M500.0 420 C500.0 460.0 660.0 460.0 660.0 500"/>
+<text class="edge-label" x="580.0" y="453.0" text-anchor="middle">thao tác riêng</text>
+<path class="edge" marker-end="url(#arrow13)" d="M340.0 570 C340.0 610.0 500.0 610.0 500.0 650"/>
+<path class="edge" marker-end="url(#arrow13)" d="M660.0 570 C660.0 610.0 500.0 610.0 500.0 650"/>
+<path class="edge" marker-end="url(#arrow13)" d="M500.0 720 C500.0 760.0 500.0 760.0 500.0 800"/>
+<rect class="node" x="358.0" y="50" width="284" height="70" rx="8"/>
+<text class="node-title" x="500.0" y="77" text-anchor="middle">ImportPDFUseCase</text>
+<text class="node-detail" x="500.0" y="101" text-anchor="middle">content/file URI • validate</text>
+<rect class="node" x="358.0" y="200" width="284" height="70" rx="8"/>
+<text class="node-title" x="500.0" y="227" text-anchor="middle">PDFTextExtractor</text>
+<text class="node-detail" x="500.0" y="251" text-anchor="middle">text layer / OCR on device</text>
+<rect class="node" x="358.0" y="350" width="284" height="70" rx="8"/>
+<text class="node-title" x="500.0" y="377" text-anchor="middle">DocumentRepository</text>
+<text class="node-detail" x="500.0" y="401" text-anchor="middle">documents + extracted text</text>
+<rect class="node" x="198.0" y="500" width="284" height="70" rx="8"/>
+<text class="node-title" x="340.0" y="527" text-anchor="middle">ExtractVocabularyUseCase</text>
+<text class="node-detail" x="340.0" y="551" text-anchor="middle">WordExtractor + word links</text>
+<rect class="node" x="518.0" y="500" width="284" height="70" rx="8"/>
+<text class="node-title" x="660.0" y="527" text-anchor="middle">DetectCollocationUseCase</text>
+<text class="node-detail" x="660.0" y="551" text-anchor="middle">CollocationDetector + links</text>
+<rect class="node" x="358.0" y="650" width="284" height="70" rx="8"/>
+<text class="node-title" x="500.0" y="677" text-anchor="middle">GenerateFlashcardsUseCase</text>
+<text class="node-detail" x="500.0" y="701" text-anchor="middle">selected candidates → flashcards</text>
+<rect class="node" x="358.0" y="800" width="284" height="70" rx="8"/>
+<text class="node-title" x="500.0" y="827" text-anchor="middle">ReviewFlashcardUseCase</text>
+<text class="node-detail" x="500.0" y="851" text-anchor="middle">SM-2 • mastery • study_sessions</text>
+</svg>
+</div>
+<details>
+<summary>Đọc các quan hệ bằng văn bản</summary>
+<p>ImportPDFUseCase → PDFTextExtractor; PDFTextExtractor → DocumentRepository; DocumentRepository → ExtractVocabularyUseCase (thao tác riêng); DocumentRepository → DetectCollocationUseCase (thao tác riêng); ExtractVocabularyUseCase → GenerateFlashcardsUseCase; DetectCollocationUseCase → GenerateFlashcardsUseCase; GenerateFlashcardsUseCase → ReviewFlashcardUseCase</p>
+</details>
+<p>DocumentDetailViewModel cung cấp extract/detect/generate riêng, không phải chuỗi tự chạy của MVP. EnrichmentWorker và DictionaryService còn tồn tại; việc có class worker không chứng minh nó được lập lịch từ navigation hiện tại.</p>
+<details class="sources">
+<summary>Nguồn đối chiếu</summary>
+<ul>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/domain/usecase/ImportPDFUseCase.kt">domain/usecase/ImportPDFUseCase.kt</a>
+</li>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/ui/screen/document/DocumentDetailViewModel.kt">ui/screen/document/DocumentDetailViewModel.kt</a>
+</li>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/domain/usecase/GenerateFlashcardsUseCase.kt">domain/usecase/GenerateFlashcardsUseCase.kt</a>
+</li>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/domain/usecase/ReviewFlashcardUseCase.kt">domain/usecase/ReviewFlashcardUseCase.kt</a>
+</li>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/domain/worker/EnrichmentWorker.kt">domain/worker/EnrichmentWorker.kt</a>
+</li>
+</ul>
+</details>
+</section>
+<section id="delivery">
+<span class="kind">Deployment / verification map</span>
+<h2>Build, triển khai &amp; kiểm chứng</h2>
+<p class="intro">Một module Android app; JDK 17, compile/target SDK 35, min SDK 26. Đây là bản đồ lệnh và test đang có, không phải báo cáo rằng các test vừa chạy.</p>
+<div class="canvas" tabindex="0" aria-label="Sơ đồ cuộn ngang">
+<svg viewBox="0 0 1000 460" role="img" aria-label="Build và phân phối">
+<title>Build và phân phối</title>
+<defs>
+<marker id="arrow14" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path d="M0 0L10 5L0 10Z" class="arrow"/>
+</marker>
+</defs>
+<path class="edge" marker-end="url(#arrow14)" d="M500.0 120 C500.0 160.0 340.0 160.0 340.0 200"/>
+<path class="edge" marker-end="url(#arrow14)" d="M500.0 120 C500.0 160.0 660.0 160.0 660.0 200"/>
+<path class="edge" marker-end="url(#arrow14)" d="M340.0 270 C340.0 310.0 340.0 310.0 340.0 350"/>
+<path class="edge" marker-end="url(#arrow14)" d="M660.0 270 C660.0 310.0 660.0 310.0 660.0 350"/>
+<rect class="node" x="358.0" y="50" width="284" height="70" rx="8"/>
+<text class="node-title" x="500.0" y="77" text-anchor="middle">Kotlin + resources + assets</text>
+<text class="node-detail" x="500.0" y="101" text-anchor="middle">Gradle • KSP • Hilt • Room</text>
+<rect class="node" x="198.0" y="200" width="284" height="70" rx="8"/>
+<text class="node-title" x="340.0" y="227" text-anchor="middle">assembleDebug</text>
+<text class="node-detail" x="340.0" y="251" text-anchor="middle">com.vocabmaster.debug</text>
+<rect class="node" x="518.0" y="200" width="284" height="70" rx="8"/>
+<text class="node-title" x="660.0" y="227" text-anchor="middle">assembleRelease</text>
+<text class="node-detail" x="660.0" y="251" text-anchor="middle">R8 minify + shrink resources</text>
+<rect class="node" x="198.0" y="350" width="284" height="70" rx="8"/>
+<text class="node-title" x="340.0" y="377" text-anchor="middle">Emulator / Android device</text>
+<text class="node-detail" x="340.0" y="401" text-anchor="middle">unit • lint • instrumentation</text>
+<rect class="node" x="518.0" y="350" width="284" height="70" rx="8"/>
+<text class="node-title" x="660.0" y="377" text-anchor="middle">Release APK</text>
+<text class="node-detail" x="660.0" y="401" text-anchor="middle">cần signing để phân phối</text>
+</svg>
+</div>
+<details>
+<summary>Đọc các quan hệ bằng văn bản</summary>
+<p>Kotlin + resources + assets → assembleDebug; Kotlin + resources + assets → assembleRelease; assembleDebug → Emulator / Android device; assembleRelease → Release APK</p>
+</details>
+<div class="table-wrap" tabindex="0">
+<table>
+<thead>
+<tr>
+<th scope="col">Bộ kiểm tra</th>
+<th scope="col">Phạm vi đọc được từ test</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>QuestionEngineTest</td>
+<td>pool, weighting, không trùng, ba loại câu, hint</td>
+</tr>
+<tr>
+<td>StudyEngineTest</td>
+<td>SM-2 legacy và streak helper</td>
+</tr>
+<tr>
+<td>FinalWorkflowTest</td>
+<td>seed/correction, progress, idempotency, resume, Search fake gateway, reopen DB</td>
+</tr>
+<tr>
+<td>PersistenceTest</td>
+<td>legacy persistence, migration tổng hợp v2→v6, PDF/OCR</td>
+</tr>
+<tr>
+<td>NavigationTest</td>
+<td>route MVP và search local</td>
+</tr>
+<tr>
+<td>FinalSmokeTest</td>
+<td>demo UI, MyMemory thật; cần internet</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Không thấy cấu hình signing release trong app/build.gradle.kts. Không suy diễn một pipeline CI tự động từ các lệnh Gradle trong README.</p>
+<details class="sources">
+<summary>Nguồn đối chiếu</summary>
+<ul>
+<li>
+<a href="../app/build.gradle.kts">app/build.gradle.kts</a>
+</li>
+<li>
+<a href="../README.md">README.md</a>
+</li>
+<li>
+<a href="../app/src/test/java/com/vocabmaster/domain/QuestionEngineTest.kt">app/src/test/java/com/vocabmaster/domain/QuestionEngineTest.kt</a>
+</li>
+<li>
+<a href="../app/src/androidTest/java/com/vocabmaster/FinalWorkflowTest.kt">app/src/androidTest/java/com/vocabmaster/FinalWorkflowTest.kt</a>
+</li>
+<li>
+<a href="../app/src/androidTest/java/com/vocabmaster/PersistenceTest.kt">app/src/androidTest/java/com/vocabmaster/PersistenceTest.kt</a>
+</li>
+<li>
+<a href="../app/src/androidTest/java/com/vocabmaster/FinalSmokeTest.kt">app/src/androidTest/java/com/vocabmaster/FinalSmokeTest.kt</a>
+</li>
+</ul>
+</details>
+</section>
+<section id="review">
+<span class="kind">Review notes</span>
+<h2>Kết quả review &amp; giới hạn</h2>
+<p class="intro">Review tĩnh tại HEAD a887e20, ngày 21/09/2026. Ưu tiên code thực thi hơn README hoặc kế hoạch V1; không gộp tính năng dự kiến vào hiện trạng.</p>
+<div class="table-wrap" tabindex="0">
+<table>
+<thead>
+<tr>
+<th scope="col">Quan sát có bằng chứng</th>
+<th scope="col">Hệ quả / việc nên cân nhắc</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AppDatabase exportSchema=false</td>
+<td>Chưa có schema Room xuất tự động để diff và dùng fixture migration chuẩn. Cân nhắc bật khi tiếp tục phát triển schema.</td>
+</tr>
+<tr>
+<td>words.word có index nhưng không unique</td>
+<td>Luồng hiện tại dùng find-before-insert trong transaction; DB không tự bảo vệ invariant một headword duy nhất trước mọi writer legacy/import.</td>
+</tr>
+<tr>
+<td>quiz_answers FK word_id cascade</td>
+<td>Xóa word có thể xóa answer trong khi score/total_questions ở quiz_history không tự tính lại. MVP chưa có đường xóa word, nhưng cần lưu ý khi thêm chức năng này.</td>
+</tr>
+<tr>
+<td>Legacy vẫn nằm trong module app và dependencies</td>
+<td>Không có route PDF/OCR/SM-2 không đồng nghĩa đã loại bỏ source hoặc dependency khỏi build.</td>
+</tr>
+<tr>
+<td>Migration test dựng v2 từ schema mới</td>
+<td>Có test đi hết 2→6, nhưng chưa phải fixture DB lịch sử thật; nên bổ sung nếu hỗ trợ nâng cấp bản đã phát hành.</td>
+</tr>
+<tr>
+<td>Stats tính trung bình theo phiên</td>
+<td>Phiên ít câu có trọng số bằng phiên nhiều câu; đây là hành vi hiện tại, không tự gọi là lỗi.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Giản lược: chỉ liệt kê trường DB và dependency quan trọng; cạnh chéo dài được ghi bằng văn bản kèm sơ đồ. Không chạy lại build/test Android cho thay đổi tài liệu. Các quan sát trên là rủi ro thiết kế có điều kiện, không khẳng định lỗi runtime đã tái hiện.</p>
+<details class="sources">
+<summary>Nguồn đối chiếu</summary>
+<ul>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/data/local/AppDatabase.kt">data/local/AppDatabase.kt</a>
+</li>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/data/local/entity/WordEntity.kt">data/local/entity/WordEntity.kt</a>
+</li>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/data/local/entity/LearningEntities.kt">data/local/entity/LearningEntities.kt</a>
+</li>
+<li>
+<a href="../app/src/androidTest/java/com/vocabmaster/PersistenceTest.kt">app/src/androidTest/java/com/vocabmaster/PersistenceTest.kt</a>
+</li>
+<li>
+<a href="../app/src/main/java/com/vocabmaster/ui/learning/LearningStatsScreen.kt">ui/learning/LearningStatsScreen.kt</a>
+</li>
+<li>
+<a href="../docs/V1_IMPLEMENTATION_PLAN_DRAFT.md">docs/V1_IMPLEMENTATION_PLAN_DRAFT.md</a>
+</li>
+</ul>
+</details>
+</section>
+</main>
+<footer>HTML độc lập · Không CDN, không tải dữ liệu từ mạng · Liên kết nguồn hoạt động khi giữ file trong docs của repo.<br>Giữ nguyên file VOCABMASTER_DIAGRAMS.html đã có trong workspace.</footer>
+<script>document.getElementById("theme").addEventListener("change",function(){if(this.value==="system")delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=this.value});document.getElementById("print").addEventListener("click",()=>window.print());</script>
+</body>
+</html>

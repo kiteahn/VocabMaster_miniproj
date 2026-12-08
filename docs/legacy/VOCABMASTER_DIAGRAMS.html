@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VocabMaster — Architecture Diagram Atlas</title>
+  <style>
+    :root {
+      --ink: #1a1b2e;
+      --muted: #5f5e72;
+      --paper: #f8faff;
+      --surface: #ffffff;
+      --surface-2: #f1f0f7;
+      --line: #c9c5d6;
+      --line-strong: #78778d;
+      --primary: #5b4fcf;
+      --primary-soft: #e5deff;
+      --secondary: #036b97;
+      --secondary-soft: #d6f0ff;
+      --tertiary: #087a59;
+      --tertiary-soft: #d1fae5;
+      --amber: #b76409;
+      --amber-soft: #fff1d3;
+      --danger: #c73535;
+      --danger-soft: #fee2e2;
+      --serif: Georgia, "Times New Roman", serif;
+      --sans: "Segoe UI", Arial, sans-serif;
+      --mono: "Cascadia Mono", Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 88% 7%, rgba(91, 79, 207, .08), transparent 24rem),
+        var(--paper);
+      font-family: var(--sans);
+      line-height: 1.55;
+    }
+    .shell {
+      display: grid;
+      grid-template-columns: 250px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+    aside {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 30px 24px;
+      border-right: 1px solid var(--line);
+      background: rgba(248, 250, 255, .94);
+      backdrop-filter: blur(12px);
+    }
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 18px;
+      border-radius: 9px;
+      color: white;
+      background: var(--primary);
+      font: 700 19px/1 var(--serif);
+    }
+    aside h1 {
+      margin: 0 0 8px;
+      font: 700 23px/1.15 var(--serif);
+      letter-spacing: -.02em;
+    }
+    aside p {
+      margin: 0 0 28px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    nav { display: grid; gap: 3px; }
+    nav a {
+      padding: 6px 10px;
+      border-radius: 7px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    nav a:hover, nav a:focus-visible {
+      color: var(--primary);
+      background: var(--primary-soft);
+      outline: none;
+    }
+    .version {
+      position: absolute;
+      left: 24px;
+      bottom: 24px;
+      color: var(--muted);
+      font: 11px/1.5 var(--mono);
+    }
+    main {
+      width: min(1400px, 100%);
+      padding: 64px clamp(28px, 5vw, 76px) 92px;
+    }
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(260px, .65fr);
+      gap: 54px;
+      align-items: end;
+      margin-bottom: 64px;
+    }
+    .eyebrow {
+      margin: 0 0 13px;
+      color: var(--primary);
+      font: 700 12px/1 var(--mono);
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    .hero h2 {
+      max-width: 780px;
+      margin: 0;
+      font: 700 clamp(44px, 6vw, 78px)/.98 var(--serif);
+      letter-spacing: -.055em;
+    }
+    .hero-copy {
+      padding-left: 20px;
+      border-left: 3px solid var(--primary);
+      color: var(--muted);
+      font-size: 15px;
+    }
+    .hero-copy strong { color: var(--ink); }
+    section { scroll-margin-top: 24px; margin-top: 58px; }
+    .section-head {
+      display: grid;
+      grid-template-columns: 54px minmax(0, 1fr) minmax(220px, 390px);
+      gap: 20px;
+      align-items: end;
+      margin-bottom: 18px;
+    }
+    .num {
+      color: var(--primary);
+      font: 700 14px/1 var(--mono);
+    }
+    .section-head h3 {
+      margin: 0;
+      font: 700 clamp(28px, 3vw, 42px)/1.05 var(--serif);
+      letter-spacing: -.035em;
+    }
+    .section-head p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .diagram-frame {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--surface);
+    }
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: var(--surface);
+    }
+    .note-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .note {
+      min-height: 96px;
+      padding: 17px 18px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255,255,255,.7);
+    }
+    .note b {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--primary);
+      font: 700 11px/1.2 var(--mono);
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .note span { color: var(--muted); font-size: 13px; }
+    footer {
+      margin-top: 64px;
+      padding-top: 22px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    /* Shared SVG language */
+    svg .kicker { font: 700 12px var(--mono); letter-spacing: .12em; fill: #5b4fcf; }
+    svg .title { font: 700 31px var(--serif); letter-spacing: -.03em; fill: #1a1b2e; }
+    svg .subtitle { font: 14px var(--sans); fill: #5f5e72; }
+    svg .lane-label { font: 700 12px var(--mono); letter-spacing: .1em; fill: #5f5e72; }
+    svg .node-title { font: 700 16px var(--sans); fill: #1a1b2e; }
+    svg .node-copy { font: 12px var(--sans); fill: #5f5e72; }
+    svg .small { font: 11px var(--sans); fill: #5f5e72; }
+    svg .tiny { font: 10px var(--mono); fill: #5f5e72; }
+    svg .mono { font: 11px var(--mono); fill: #47465a; }
+    svg .white { fill: #fff; }
+    svg .primary-text { fill: #5b4fcf; }
+    svg .secondary-text { fill: #036b97; }
+    svg .tertiary-text { fill: #087a59; }
+    svg .danger-text { fill: #c73535; }
+    svg .node { fill: #fff; stroke: #c9c5d6; stroke-width: 1.4; }
+    svg .node-primary { fill: #e5deff; stroke: #5b4fcf; stroke-width: 1.7; }
+    svg .node-secondary { fill: #d6f0ff; stroke: #036b97; stroke-width: 1.5; }
+    svg .node-tertiary { fill: #d1fae5; stroke: #087a59; stroke-width: 1.5; }
+    svg .node-amber { fill: #fff1d3; stroke: #b76409; stroke-width: 1.5; }
+    svg .node-danger { fill: #fee2e2; stroke: #c73535; stroke-width: 1.5; }
+    svg .lane { fill: #fafbff; stroke: #dedbe7; stroke-width: 1; }
+    svg .edge { fill: none; stroke: #78778d; stroke-width: 1.7; }
+    svg .edge-primary { fill: none; stroke: #5b4fcf; stroke-width: 2; }
+    svg .edge-secondary { fill: none; stroke: #036b97; stroke-width: 1.8; }
+    svg .edge-tertiary { fill: none; stroke: #087a59; stroke-width: 1.8; }
+    svg .edge-danger { fill: none; stroke: #c73535; stroke-width: 1.8; }
+    svg .edge-dashed { fill: none; stroke: #78778d; stroke-width: 1.5; stroke-dasharray: 7 6; }
+    svg .label-bg { fill: #fff; }
+    svg .divider { stroke: #dedbe7; stroke-width: 1; }
+    svg .legend-dot { stroke-width: 1.3; }
+
+    @media (max-width: 900px) {
+      .shell { display: block; }
+      aside { position: relative; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+      nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .version { position: static; margin-top: 18px; }
+      main { padding-top: 42px; }
+      .hero, .section-head { grid-template-columns: 1fr; gap: 16px; }
+      .hero-copy { max-width: 680px; }
+      .section-head .num { margin-bottom: -8px; }
+      .note-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside aria-label="Mục lục sơ đồ">
+      <div class="brand-mark" aria-hidden="true">V</div>
+      <h1>VocabMaster</h1>
+      <p>Architecture Diagram Atlas</p>
+      <nav>
+        <a href="#context">01 — Bối cảnh</a>
+        <a href="#architecture">02 — Kiến trúc</a>
+        <a href="#screen-map">03 — Màn hình</a>
+        <a href="#components">04 — Thành phần</a>
+        <a href="#startup">05 — Startup &amp; seed</a>
+        <a href="#flows">06 — Luồng dữ liệu</a>
+        <a href="#quiz-sequence">07 — Chuỗi Quiz</a>
+        <a href="#search-sequence">08 — Chuỗi Search</a>
+        <a href="#lifecycle">09 — Vòng đời từ</a>
+        <a href="#quiz-state">10 — Trạng thái Quiz</a>
+        <a href="#data-model">11 — Mô hình dữ liệu</a>
+        <a href="#deployment">12 — Phát hành</a>
+      </nav>
+      <div class="version">DOC-WIDE · V1<br />21 SEP 2026</div>
+    </aside>
+
+    <main>
+      <header class="hero">
+        <div>
+          <p class="eyebrow">System reference / V1</p>
+          <h2>Từ giao diện học đến dữ liệu ghi nhớ.</h2>
+        </div>
+        <div class="hero-copy">
+          <strong>Mười hai góc nhìn, một nguồn tham chiếu.</strong><br />
+          Atlas bao phủ bối cảnh, cấu trúc code, màn hình, chuỗi tương tác, trạng thái, dữ liệu và đường phát hành của V1.
+        </div>
+      </header>
+
+      <section id="context">
+        <div class="section-head">
+          <div class="num">01</div>
+          <h3>Bối cảnh hệ thống</h3>
+          <p>VocabMaster là ứng dụng Android local-first. Người học tương tác trên thiết bị; chỉ nội dung truy vấn Search có thể rời thiết bị.</p>
+        </div>
+        <div class="diagram-frame">
+          <svg viewBox="0 0 1280 720" role="img" aria-labelledby="ctx-title ctx-desc">
+            <title id="ctx-title">Bối cảnh hệ thống VocabMaster</title>
+            <desc id="ctx-desc">Người học sử dụng ứng dụng Android VocabMaster với dữ liệu Room và seed cục bộ; ứng dụng gọi MyMemory khi tìm kiếm không có kết quả cục bộ.</desc>
+            <defs>
+              <marker id="ctx-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#78778d"/></marker>
+              <marker id="ctx-arrow-primary" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#5b4fcf"/></marker>
+              <marker id="ctx-arrow-secondary" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#036b97"/></marker>
+            </defs>
+            <text x="56" y="54" class="kicker">SYSTEM CONTEXT · TRUST BOUNDARY</text>
+            <text x="56" y="92" class="title">Learning stays on the device</text>
+            <text x="56" y="119" class="subtitle">Tiến trình, lịch sử và nội dung quiz được giữ cục bộ; MyMemory chỉ nhận chuỗi tìm kiếm tiếng Anh.</text>
+
+            <rect x="360" y="158" width="560" height="424" rx="12" fill="#fafbff" stroke="#c9c5d6" stroke-width="1.5" stroke-dasharray="8 7"/>
+            <text x="386" y="188" class="lane-label">ANDROID DEVICE · LOCAL TRUST BOUNDARY</text>
+
+            <!-- Edges -->
+            <path d="M246 348 H410" class="edge-primary" marker-start="url(#ctx-arrow-primary)" marker-end="url(#ctx-arrow-primary)"/>
+            <path d="M640 318 V432" class="edge-primary" marker-start="url(#ctx-arrow-primary)" marker-end="url(#ctx-arrow-primary)"/>
+            <path d="M870 316 H990" class="edge-secondary" marker-start="url(#ctx-arrow-secondary)" marker-end="url(#ctx-arrow-secondary)"/>
+            <path d="M472 500 H430 Q414 500 414 484 V444" class="edge" marker-end="url(#ctx-arrow)"/>
+            <path d="M808 500 H850 Q866 500 866 484 V444" class="edge" marker-end="url(#ctx-arrow)"/>
+            <path d="M640 220 V246" class="edge-dashed" marker-end="url(#ctx-arrow)"/>
+
+            <rect x="82" y="286" width="164" height="124" rx="10" class="node-primary"/>
+            <circle cx="164" cy="321" r="13" fill="#5b4fcf"/>
+            <path d="M148 357 Q164 334 180 357" fill="none" stroke="#5b4fcf" stroke-width="5" stroke-linecap="round"/>
+            <text x="164" y="389" text-anchor="middle" class="node-title">Người học</text>
+
+            <rect x="410" y="246" width="460" height="142" rx="11" class="node-primary"/>
+            <text x="438" y="286" class="lane-label primary-text">VOCABMASTER V1</text>
+            <text x="438" y="325" class="node-title">Learn · Quiz · Review · Search · Stats</text>
+            <text x="438" y="352" class="node-copy">Jetpack Compose · Kotlin · Hilt · Coroutines</text>
+
+            <rect x="472" y="432" width="336" height="108" rx="9" class="node-tertiary"/>
+            <text x="496" y="469" class="node-title">Room database</text>
+            <text x="496" y="495" class="node-copy">3.000 từ · tiến trình · quiz history</text>
+            <text x="496" y="520" class="mono">offline system of record</text>
+
+            <rect x="386" y="392" width="108" height="52" rx="8" class="node"/>
+            <text x="440" y="424" text-anchor="middle" class="node-title">Seed assets</text>
+            <rect x="786" y="392" width="108" height="52" rx="8" class="node"/>
+            <text x="840" y="424" text-anchor="middle" class="node-title">Android OS</text>
+
+            <rect x="990" y="258" width="206" height="116" rx="10" class="node-secondary"/>
+            <text x="1016" y="297" class="lane-label secondary-text">EXTERNAL SERVICE</text>
+            <text x="1016" y="331" class="node-title">MyMemory API</text>
+            <text x="1016" y="354" class="node-copy">English → Vietnamese</text>
+
+            <rect x="550" y="174" width="180" height="46" rx="8" class="node"/>
+            <text x="640" y="203" text-anchor="middle" class="node-title">APK / AAB install</text>
+
+            <rect x="264" y="327" width="126" height="42" rx="5" class="label-bg"/>
+            <text x="327" y="344" text-anchor="middle" class="tiny">TAPS + ANSWERS</text>
+            <text x="327" y="361" text-anchor="middle" class="small">UI state</text>
+            <rect x="902" y="292" width="78" height="48" rx="5" class="label-bg"/>
+            <text x="941" y="309" text-anchor="middle" class="tiny">LOCAL MISS</text>
+            <text x="941" y="327" text-anchor="middle" class="small">query only</text>
+
+            <circle cx="60" cy="650" r="6" fill="#e5deff" stroke="#5b4fcf" class="legend-dot"/>
+            <text x="75" y="654" class="small">Sản phẩm và tương tác chính</text>
+            <circle cx="278" cy="650" r="6" fill="#d1fae5" stroke="#087a59" class="legend-dot"/>
+            <text x="293" y="654" class="small">Dữ liệu trong thiết bị</text>
+            <circle cx="465" cy="650" r="6" fill="#d6f0ff" stroke="#036b97" class="legend-dot"/>
+            <text x="480" y="654" class="small">Dịch vụ ngoài tùy chọn</text>
+            <text x="1220" y="654" text-anchor="end" class="tiny">NO ACCOUNT · NO CLOUD SYNC</text>
+          </svg>
+        </div>
+      </section>
+
+      <section id="architecture">
+        <div class="section-head">
+          <div class="num">02</div>
+          <h3>Kiến trúc tổng quan</h3>
+          <p>Luồng phụ thuộc một chiều từ Compose tới domain và data. Hilt lắp ráp các thành phần; Room là nguồn dữ liệu bền vững.</p>
+        </div>
+        <div class="diagram-frame">
+          <svg viewBox="0 0 1280 720" role="img" aria-labelledby="arch-title arch-desc">
+            <title id="arch-title">Kiến trúc tổng quan VocabMaster</title>
+            <desc id="arch-desc">Sơ đồ lớp của ứng dụng Android từ người học, Compose UI, ViewModel, domain, repository tới Room, MyMemory và tệp seed.</desc>
+            <defs>
+              <marker id="arch-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#78778d"/>
+              </marker>
+              <marker id="arch-arrow-primary" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#5b4fcf"/>
+              </marker>
+              <marker id="arch-arrow-secondary" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#036b97"/>
+              </marker>
+              <marker id="arch-arrow-tertiary" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#087a59"/>
+              </marker>
+            </defs>
+
+            <text x="56" y="54" class="kicker">ANDROID · LOCAL-FIRST</text>
+            <text x="56" y="92" class="title">VocabMaster system map</text>
+            <text x="56" y="119" class="subtitle">Các mũi tên đặc biểu thị luồng gọi hoặc dữ liệu chính; nét đứt biểu thị dependency injection.</text>
+
+            <!-- Layer rails -->
+            <rect x="44" y="158" width="160" height="430" rx="8" class="lane"/>
+            <rect x="226" y="158" width="224" height="430" rx="8" class="lane"/>
+            <rect x="472" y="158" width="222" height="430" rx="8" class="lane"/>
+            <rect x="716" y="158" width="250" height="430" rx="8" class="lane"/>
+            <rect x="988" y="158" width="248" height="430" rx="8" class="lane"/>
+            <text x="60" y="185" class="lane-label">ACTOR</text>
+            <text x="242" y="185" class="lane-label">PRESENTATION</text>
+            <text x="488" y="185" class="lane-label">DOMAIN</text>
+            <text x="732" y="185" class="lane-label">DATA</text>
+            <text x="1004" y="185" class="lane-label">SOURCES</text>
+
+            <!-- Edges behind nodes -->
+            <path d="M 178 324 H 260" class="edge-primary" marker-end="url(#arch-arrow-primary)"/>
+            <path d="M 416 324 H 502" class="edge-primary" marker-end="url(#arch-arrow-primary)"/>
+            <path d="M 660 324 H 748" class="edge-primary" marker-end="url(#arch-arrow-primary)"/>
+            <path d="M 934 466 H 970 Q 986 466 986 450 V 307 Q 986 291 1002 291 H 1024" class="edge-tertiary" marker-end="url(#arch-arrow-tertiary)"/>
+            <path d="M 934 494 H 972 Q 988 494 988 478 V 476 Q 988 460 1004 460 H 1024" class="edge-secondary" marker-end="url(#arch-arrow-secondary)"/>
+            <path d="M 1024 550 H 988 Q 972 550 972 534 H 950 Q 934 534 934 518" class="edge" marker-end="url(#arch-arrow)"/>
+            <path d="M 834 242 V 218 H 338 V 248" class="edge-dashed" marker-end="url(#arch-arrow)"/>
+            <path d="M 834 242 V 218 H 582 V 248" class="edge-dashed" marker-end="url(#arch-arrow)"/>
+
+            <!-- Nodes -->
+            <rect x="70" y="276" width="108" height="96" rx="9" class="node-primary"/>
+            <circle cx="124" cy="304" r="12" fill="#5b4fcf"/>
+            <path d="M112 340 Q124 322 136 340" fill="none" stroke="#5b4fcf" stroke-width="4" stroke-linecap="round"/>
+            <text x="124" y="360" text-anchor="middle" class="node-title">Người học</text>
+
+            <rect x="260" y="248" width="156" height="152" rx="9" class="node"/>
+            <rect x="276" y="265" width="38" height="5" rx="2.5" fill="#5b4fcf"/>
+            <text x="276" y="299" class="node-title">Compose UI</text>
+            <text x="276" y="324" class="node-copy">Home · Words · Quiz</text>
+            <text x="276" y="344" class="node-copy">Search · Stats · Review</text>
+            <line x1="276" y1="361" x2="400" y2="361" class="divider"/>
+            <text x="276" y="382" class="mono">Navigation routes</text>
+
+            <rect x="502" y="248" width="158" height="152" rx="9" class="node"/>
+            <rect x="518" y="265" width="38" height="5" rx="2.5" fill="#5b4fcf"/>
+            <text x="518" y="299" class="node-title">ViewModels</text>
+            <text x="518" y="324" class="node-copy">LearningViewModel</text>
+            <text x="518" y="344" class="node-copy">QuizSessionViewModel</text>
+            <text x="518" y="364" class="node-copy">SearchViewModel</text>
+            <text x="518" y="386" class="mono">StateFlow → UI state</text>
+
+            <rect x="748" y="248" width="186" height="152" rx="9" class="node-primary"/>
+            <text x="766" y="283" class="node-title">Domain layer</text>
+            <text x="766" y="312" class="node-copy">QuestionEngine</text>
+            <text x="766" y="333" class="node-copy">SearchWordUseCase</text>
+            <line x1="766" y1="352" x2="916" y2="352" class="divider"/>
+            <text x="766" y="377" class="mono">business rules</text>
+
+            <rect x="748" y="430" width="186" height="116" rx="9" class="node"/>
+            <text x="766" y="463" class="node-title">Repositories</text>
+            <text x="766" y="488" class="node-copy">Learning · QuizSession</text>
+            <text x="766" y="508" class="node-copy">Search</text>
+            <text x="766" y="532" class="mono">local-first boundary</text>
+
+            <path d="M841 400 V430" class="edge-primary" marker-end="url(#arch-arrow-primary)"/>
+
+            <rect x="1024" y="238" width="180" height="106" rx="9" class="node-tertiary"/>
+            <text x="1042" y="273" class="node-title">Room database</text>
+            <text x="1042" y="299" class="node-copy">v6 · transactions · DAO</text>
+            <text x="1042" y="324" class="mono">system of record</text>
+
+            <rect x="1024" y="408" width="180" height="104" rx="9" class="node-secondary"/>
+            <text x="1042" y="442" class="node-title">MyMemory API</text>
+            <text x="1042" y="468" class="node-copy">translation fallback</text>
+            <text x="1042" y="493" class="mono">network · optional</text>
+
+            <rect x="1024" y="526" width="180" height="48" rx="8" class="node"/>
+            <text x="1042" y="556" class="node-title">Seed assets</text>
+
+            <rect x="748" y="197" width="186" height="42" rx="7" fill="#f1f0f7" stroke="#78778d" stroke-width="1.2"/>
+            <text x="766" y="224" class="node-title">Hilt modules</text>
+
+            <!-- Arrow labels -->
+            <rect x="437" y="307" width="58" height="20" rx="4" class="label-bg"/>
+            <text x="466" y="321" text-anchor="middle" class="tiny">events</text>
+            <rect x="680" y="307" width="56" height="20" rx="4" class="label-bg"/>
+            <text x="708" y="321" text-anchor="middle" class="tiny">calls</text>
+            <rect x="948" y="346" width="68" height="20" rx="4" class="label-bg"/>
+            <text x="982" y="360" text-anchor="middle" class="tiny">persist</text>
+
+            <!-- Legend -->
+            <circle cx="60" cy="642" r="6" fill="#e5deff" stroke="#5b4fcf" class="legend-dot"/>
+            <text x="75" y="646" class="small">Luồng nghiệp vụ chính</text>
+            <circle cx="236" cy="642" r="6" fill="#d1fae5" stroke="#087a59" class="legend-dot"/>
+            <text x="251" y="646" class="small">Lưu trữ cục bộ</text>
+            <circle cx="389" cy="642" r="6" fill="#d6f0ff" stroke="#036b97" class="legend-dot"/>
+            <text x="404" y="646" class="small">Dịch vụ ngoài</text>
+            <line x1="548" y1="642" x2="582" y2="642" class="edge-dashed"/>
+            <text x="594" y="646" class="small">Dependency injection</text>
+            <text x="1220" y="646" text-anchor="end" class="tiny">MVP CORE</text>
+          </svg>
+        </div>
+        <div class="note-grid">
+          <div class="note"><b>Boundary</b><span>UI chỉ quan sát state và phát event. ViewModel giữ trạng thái phiên; repository che giấu chi tiết Room và mạng.</span></div>
+          <div class="note"><b>Resilience</b><span>Học và quiz chạy offline. Mạng chỉ tham gia khi Search không tìm thấy từ trong dữ liệu cục bộ.</span></div>
+          <div class="note"><b>Scope cut</b><span>PDF/OCR, collocation, flashcard legacy và SM-2 không nằm trên critical path của bản MVP này.</span></div>
+        </div>
+      </section>
+
+      <section id="screen-map">
+        <div class="section-head">
+          <div class="num">03</div>
+          <h3>Bản đồ màn hình</h3>
+          <p>Năm tab chính luôn hiện ở bottom navigation. Review và About là route phụ có nút Back; Quiz có thể tiếp tục phiên ACTIVE.</p>
+        </div>
+        <div class="diagram-frame">
+          <svg viewBox="0 0 1280 720" role="img" aria-labelledby="screen-title screen-desc">
+            <title id="screen-title">Bản đồ điều hướng màn hình VocabMaster</title>
+            <desc id="screen-desc">Năm màn hình chính Home, Words, Quiz, Search, Stats và hai màn hình phụ Review, About cùng các đường điều hướng.</desc>
+            <defs>
+              <marker id="screen-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#78778d"/></marker>
+              <marker id="screen-arrow-primary" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#5b4fcf"/></marker>
+            </defs>
+            <text x="56" y="54" class="kicker">NAVIGATION GRAPH · COMPOSE</text>
+            <text x="56" y="92" class="title">Five tabs, two focused routes</text>
+            <text x="56" y="119" class="subtitle">Tab switching lưu và khôi phục state; điều hướng cùng route dùng launchSingleTop.</text>
+
+            <!-- Edges -->
+            <path d="M640 278 V338" class="edge-primary" marker-end="url(#screen-arrow-primary)"/>
+            <path d="M560 238 H414 Q398 238 398 254 V338" class="edge-primary" marker-end="url(#screen-arrow-primary)"/>
+            <path d="M720 238 H866 Q882 238 882 254 V338" class="edge-primary" marker-end="url(#screen-arrow-primary)"/>
+            <path d="M586 278 H526 Q510 278 510 294 V526 Q510 542 494 542 H436" class="edge" marker-end="url(#screen-arrow)"/>
+            <path d="M694 278 H754 Q770 278 770 294 V526 Q770 542 786 542 H844" class="edge" marker-end="url(#screen-arrow)"/>
+            <path d="M398 446 V486 Q398 502 414 502 H550 Q566 502 566 486 V446" class="edge" marker-end="url(#screen-arrow)"/>
+            <path d="M714 390 H770 Q786 390 786 406 V526 Q786 542 802 542 H844" class="edge" marker-end="url(#screen-arrow)"/>
+            <path d="M882 446 V486 Q882 502 866 502 H730 Q714 502 714 486 V446" class="edge" marker-end="url(#screen-arrow)"/>
+
+            <rect x="560" y="182" width="160" height="96" rx="10" class="node-primary"/>
+            <text x="584" y="217" class="lane-label primary-text">START</text>
+            <text x="584" y="249" class="node-title">Home</text>
+            <text x="584" y="268" class="tiny">dashboard · quick actions</text>
+
+            <rect x="318" y="338" width="160" height="108" rx="10" class="node"/>
+            <text x="342" y="373" class="node-title">Words</text>
+            <text x="342" y="397" class="node-copy">catalogue · filters</text>
+            <text x="342" y="419" class="node-copy">Learn · Favorite</text>
+
+            <rect x="560" y="338" width="160" height="108" rx="10" class="node-primary"/>
+            <text x="584" y="373" class="node-title">Quiz</text>
+            <text x="584" y="397" class="node-copy">Daily · Challenge</text>
+            <text x="584" y="419" class="node-copy">Review · Game</text>
+
+            <rect x="802" y="338" width="160" height="108" rx="10" class="node"/>
+            <text x="826" y="373" class="node-title">Search</text>
+            <text x="826" y="397" class="node-copy">local-first lookup</text>
+            <text x="826" y="419" class="node-copy">edit · add · practice</text>
+
+            <rect x="256" y="518" width="180" height="102" rx="10" class="node-danger"/>
+            <text x="280" y="553" class="lane-label danger-text">SECONDARY ROUTE</text>
+            <text x="280" y="584" class="node-title">Review</text>
+            <text x="280" y="607" class="node-copy">Wrong Words collection</text>
+
+            <rect x="550" y="518" width="180" height="102" rx="10" class="node"/>
+            <text x="574" y="553" class="node-title">Stats</text>
+            <text x="574" y="577" class="node-copy">history · score</text>
+            <text x="574" y="599" class="node-copy">answer details</text>
+
+            <rect x="844" y="518" width="180" height="102" rx="10" class="node-secondary"/>
+            <text x="868" y="553" class="lane-label secondary-text">SECONDARY ROUTE</text>
+            <text x="868" y="584" class="node-title">About</text>
+            <text x="868" y="607" class="node-copy">sources · license · privacy</text>
+
+            <rect x="66" y="650" width="1148" height="42" rx="8" fill="#f1f0f7" stroke="#c9c5d6"/>
+            <text x="92" y="676" class="lane-label">BOTTOM NAV</text>
+            <text x="220" y="676" class="mono">Home</text>
+            <text x="372" y="676" class="mono">Words</text>
+            <text x="524" y="676" class="mono">Quiz</text>
+            <text x="676" y="676" class="mono">Search</text>
+            <text x="828" y="676" class="mono">Stats</text>
+            <text x="1188" y="676" text-anchor="end" class="tiny">SAVE / RESTORE STATE</text>
+          </svg>
+        </div>
+      </section>
+
+      <section id="components">
+        <div class="section-head">
+          <div class="num">04</div>
+          <h3>Thành phần và dependency</h3>
+          <p>Ba nhánh chức năng chia sẻ LearningRepository và Room. Search có use case kiểm tra input; Quiz cô lập luật chọn và tạo câu hỏi trong QuestionEngine.</p>
+        </div>
+        <div class="diagram-frame">
+          <svg viewBox="0 0 1280 720" role="img" aria-labelledby="cmp-title cmp-desc">
+            <title id="cmp-title">Sơ đồ thành phần và dependency VocabMaster</title>
+            <desc id="cmp-desc">Các ViewModel, use case, repository, engine, database, DAO và dịch vụ dịch được Hilt kết nối.</desc>
+            <defs>
+              <marker id="cmp-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#78778d"/></marker>
+              <marker id="cmp-arrow-primary" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#5b4fcf"/></marker>
+            </defs>
+            <text x="56" y="54" class="kicker">COMPONENTS · INJECTION GRAPH</text>
+            <text x="56" y="92" class="title">Three feature paths, shared persistence</text>
+            <text x="56" y="119" class="subtitle">Mũi tên đi từ consumer tới dependency; nét đứt cho biết đối tượng được Hilt cung cấp.</text>
+
+            <rect x="44" y="156" width="1192" height="474" rx="10" class="lane"/>
+            <line x1="350" y1="156" x2="350" y2="630" class="divider"/>
+            <line x1="694" y1="156" x2="694" y2="630" class="divider"/>
+            <line x1="988" y1="156" x2="988" y2="630" class="divider"/>
+            <text x="68" y="184" class="lane-label">PRESENTATION</text>
+            <text x="374" y="184" class="lane-label">DOMAIN / ORCHESTRATION</text>
+            <text x="718" y="184" class="lane-label">DATA</text>
+            <text x="1012" y="184" class="lane-label">INFRASTRUCTURE</text>
+
+            <!-- Edges -->
+            <path d="M298 254 H724" class="edge-primary" marker-end="url(#cmp-arrow-primary)"/>
+            <path d="M298 382 H404" class="edge-primary" marker-end="url(#cmp-arrow-primary)"/>
+            <path d="M586 382 H724" class="edge-primary" marker-end="url(#cmp-arrow-primary)"/>
+            <path d="M298 510 H404" class="edge-primary" marker-end="url(#cmp-arrow-primary)"/>
+            <path d="M586 510 H724" class="edge-primary" marker-end="url(#cmp-arrow-primary)"/>
+            <path d="M884 254 H1030" class="edge" marker-end="url(#cmp-arrow)"/>
+            <path d="M884 382 H938 Q954 382 954 366 V270 Q954 254 970 254 H1030" class="edge" marker-end="url(#cmp-arrow)"/>
+            <path d="M804 430 V466" class="edge" marker-end="url(#cmp-arrow)"/>
+            <path d="M884 510 H1030" class="edge-secondary" marker-end="url(#cmp-arrow)"/>
+            <path d="M724 530 H680 Q664 530 664 514 V270 Q664 254 680 254 H724" class="edge" marker-end="url(#cmp-arrow)"/>
+            <path d="M584 224 V204 H1110 V218" class="edge-dashed" marker-end="url(#cmp-arrow)"/>
+
+            <rect x="76" y="214" width="222" height="80" rx="9" class="node"/>
+            <text x="96" y="247" class="node-title">LearningViewModel</text>
+            <text x="96" y="272" class="node-copy">library · stats · messages</text>
+            <rect x="76" y="342" width="222" height="80" rx="9" class="node"/>
+            <text x="96" y="375" class="node-title">QuizSessionViewModel</text>
+            <text x="96" y="400" class="node-copy">session UI state · feedback</text>
+            <rect x="76" y="470" width="222" height="80" rx="9" class="node"/>
+            <text x="96" y="503" class="node-title">SearchViewModel</text>
+            <text x="96" y="528" class="node-copy">query · result · save state</text>
+
+            <rect x="404" y="342" width="182" height="80" rx="9" class="node-primary"/>
+            <text x="424" y="375" class="node-title">QuestionEngine</text>
+            <text x="424" y="400" class="node-copy">select · create · score</text>
+            <rect x="404" y="470" width="182" height="80" rx="9" class="node-primary"/>
+            <text x="424" y="503" class="node-title">SearchWordUseCase</text>
+            <text x="424" y="528" class="node-copy">validate 1–80 chars</text>
+
+            <rect x="724" y="214" width="160" height="80" rx="9" class="node-primary"/>
+            <text x="744" y="247" class="node-title">LearningRepo</text>
+            <text x="744" y="272" class="node-copy">seed · learn · favorite</text>
+            <rect x="724" y="342" width="160" height="88" rx="9" class="node-primary"/>
+            <text x="744" y="375" class="node-title">QuizSessionRepo</text>
+            <text x="744" y="400" class="node-copy">start · answer · resume</text>
+            <text x="744" y="419" class="tiny">Room transaction</text>
+            <rect x="724" y="470" width="160" height="88" rx="9" class="node-primary"/>
+            <text x="744" y="503" class="node-title">SearchRepo</text>
+            <text x="744" y="528" class="node-copy">local-first boundary</text>
+
+            <rect x="1030" y="214" width="160" height="80" rx="9" class="node-tertiary"/>
+            <text x="1050" y="247" class="node-title">AppDatabase</text>
+            <text x="1050" y="272" class="node-copy">LearningDao · WordDao</text>
+            <rect x="1030" y="470" width="160" height="96" rx="9" class="node-secondary"/>
+            <text x="1050" y="503" class="node-title">TranslationGateway</text>
+            <text x="1050" y="528" class="node-copy">MyMemoryTranslator</text>
+            <text x="1050" y="550" class="tiny">OkHttp client</text>
+            <rect x="1018" y="198" width="184" height="36" rx="7" fill="#f1f0f7" stroke="#78778d"/>
+            <text x="1110" y="221" text-anchor="middle" class="lane-label">HILT MODULES</text>
+
+            <text x="56" y="672" class="small">QuizSessionRepository gọi LearningRepository để bảo đảm seed tồn tại trước khi tạo phiên.</text>
+            <text x="1220" y="672" text-anchor="end" class="tiny">CONSTRUCTOR INJECTION</text>
+          </svg>
+        </div>
+      </section>
+
+      <section id="startup">
+        <div class="section-head">
+          <div class="num">05</div>
+          <h3>Startup và seed dữ liệu</h3>
+          <p>Quy trình idempotent, có mutex và chạy trên IO. Seed chỉ nạp khi khác version; correction chỉ thay giá trị seed cũ khớp chính xác.</p>
+        </div>
+        <div class="diagram-frame">
+          <svg viewBox="0 0 1280 720" role="img" aria-labelledby="start-title start-desc">
+            <title id="start-title">Chuỗi khởi động và nạp seed VocabMaster</title>
+            <desc id="start-desc">LearningViewModel gọi LearningRepository, kiểm tra metadata, đọc và xác thực 3000 từ, upsert trong transaction rồi áp dụng correction an toàn.</desc>
+            <defs>
+              <marker id="start-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#78778d"/></marker>
+              <marker id="start-arrow-primary" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#5b4fcf"/></marker>
+            </defs>
+            <text x="56" y="54" class="kicker">SEQUENCE · FIRST RUN + UPGRADE</text>
+            <text x="56" y="92" class="title">Prepare the 3,000-word library</text>
+            <text x="56" y="119" class="subtitle">Một mutex chặn nạp trùng; transaction bảo đảm metadata chỉ đổi khi dữ liệu đã ghi xong.</text>
+
+            <!-- Lifelines -->
+            <g>
+              <rect x="72" y="158" width="170" height="52" rx="8" class="node"/><text x="157" y="190" text-anchor="middle" class="node-title">Compose UI</text>
+              <rect x="310" y="158" width="190" height="52" rx="8" class="node"/><text x="405" y="190" text-anchor="middle" class="node-title">LearningViewModel</text>
+              <rect x="568" y="158" width="190" height="52" rx="8" class="node-primary"/><text x="663" y="190" text-anchor="middle" class="node-title">LearningRepository</text>
+              <rect x="826" y="158" width="170" height="52" rx="8" class="node-tertiary"/><text x="911" y="190" text-anchor="middle" class="node-title">Room</text>
+              <rect x="1064" y="158" width="150" height="52" rx="8" class="node"/><text x="1139" y="190" text-anchor="middle" class="node-title">Assets</text>
+              <line x1="157" y1="210" x2="157" y2="636" class="edge-dashed"/>
+              <line x1="405" y1="210" x2="405" y2="636" class="edge-dashed"/>
+              <line x1="663" y1="210" x2="663" y2="636" class="edge-dashed"/>
+              <line x1="911" y1="210" x2="911" y2="636" class="edge-dashed"/>
+              <line x1="1139" y1="210" x2="1139" y2="636" class="edge-dashed"/>
+            </g>
+
+            <!-- Sequence messages -->
+            <path d="M157 246 H405" class="edge-primary" marker-end="url(#start-arrow-primary)"/><text x="281" y="238" text-anchor="middle" class="tiny">CREATE / LOAD</text>
+            <path d="M405 278 H663" class="edge-primary" marker-end="url(#start-arrow-primary)"/><text x="534" y="270" text-anchor="middle" class="tiny">ensureSeed()</text>
+            <path d="M663 310 H911" class="edge" marker-end="url(#start-arrow)"/><text x="787" y="302" text-anchor="middle" class="tiny">metadata(seed_version)</text>
+
+            <rect x="544" y="330" width="620" height="190" rx="8" fill="#fbfaff" stroke="#c9c5d6"/>
+            <text x="560" y="351" class="lane-label">ALT · VERSION IS NOT final-3000-v1</text>
+            <path d="M663 378 H1139" class="edge" marker-end="url(#start-arrow)"/><text x="901" y="370" text-anchor="middle" class="tiny">read vocabulary_seed.json</text>
+            <path d="M1139 410 H663" class="edge-dashed" marker-end="url(#start-arrow)"/><text x="901" y="402" text-anchor="middle" class="tiny">List&lt;SeedWord&gt;</text>
+            <rect x="588" y="424" width="150" height="46" rx="7" class="node-amber"/>
+            <text x="663" y="443" text-anchor="middle" class="tiny">VALIDATE</text>
+            <text x="663" y="460" text-anchor="middle" class="small">3.000 unique · A1–C2</text>
+            <path d="M738 447 H911" class="edge" marker-end="url(#start-arrow)"/><text x="824" y="439" text-anchor="middle" class="tiny">transaction: upsert + version</text>
+            <text x="560" y="504" class="small">Giữ meaning / IPA / example / level cá nhân nếu trường hiện tại đã có dữ liệu.</text>
+
+            <path d="M663 548 H1139" class="edge" marker-end="url(#start-arrow)"/><text x="901" y="540" text-anchor="middle" class="tiny">read seed_corrections.json if correction version missing</text>
+            <path d="M663 586 H911" class="edge" marker-end="url(#start-arrow)"/><text x="787" y="578" text-anchor="middle" class="tiny">conditional update + correction metadata</text>
+            <path d="M663 620 H405" class="edge-dashed" marker-end="url(#start-arrow)"/><text x="534" y="612" text-anchor="middle" class="tiny">words + history Flow</text>
+            <path d="M405 650 H157" class="edge-dashed" marker-end="url(#start-arrow)"/><text x="281" y="642" text-anchor="middle" class="tiny">READY / ERROR UI STATE</text>
+
+            <text x="56" y="692" class="small">Fast path: version đúng → bỏ qua seed → kiểm tra correction → phát state.</text>
+            <text x="1220" y="692" text-anchor="end" class="tiny">IDEMPOTENT + MIGRATION SAFE</text>
+          </svg>
+        </div>
+      </section>
+
+      <section id="flows">
+        <div class="section-head">
+          <div class="num">06</div>
+          <h3>Ba luồng dữ liệu chính</h3>
+          <p>Mỗi lane bắt đầu bằng ý định của người học và kết thúc bằng state mới hoặc dữ liệu được ghi vào Room.</p>
+        </div>
+        <div class="diagram-frame">
+          <svg viewBox="0 0 1280 720" role="img" aria-labelledby="flow-title flow-desc">
+            <title id="flow-title">Luồng dữ liệu Learn, Quiz và Search</title>
+            <desc id="flow-desc">Ba swimlane mô tả cách ứng dụng nạp từ, chấm quiz và tìm từ theo chiến lược local-first.</desc>
+            <defs>
+              <marker id="flow-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#78778d"/>
+              </marker>
+              <marker id="flow-arrow-primary" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#5b4fcf"/>
+              </marker>
+              <marker id="flow-arrow-secondary" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#036b97"/>
+              </marker>
+              <marker id="flow-arrow-tertiary" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#087a59"/>
+              </marker>
+            </defs>
+
+            <text x="56" y="54" class="kicker">DATA FLOW · HAPPY PATH + FALLBACK</text>
+            <text x="56" y="92" class="title">Intent → rules → persistence → feedback</text>
+            <text x="56" y="119" class="subtitle">Room được đọc trước; dịch vụ ngoài chỉ xuất hiện trong lane Search khi local miss.</text>
+
+            <!-- Lanes -->
+            <rect x="44" y="158" width="1192" height="142" rx="9" fill="#fbfaff" stroke="#d7d1f0"/>
+            <rect x="44" y="318" width="1192" height="142" rx="9" fill="#f8fcff" stroke="#c9e5f2"/>
+            <rect x="44" y="478" width="1192" height="142" rx="9" fill="#f8fdfb" stroke="#c7eadc"/>
+            <rect x="44" y="158" width="126" height="142" rx="9" fill="#e5deff" stroke="#5b4fcf"/>
+            <rect x="44" y="318" width="126" height="142" rx="9" fill="#d6f0ff" stroke="#036b97"/>
+            <rect x="44" y="478" width="126" height="142" rx="9" fill="#d1fae5" stroke="#087a59"/>
+            <text x="107" y="218" text-anchor="middle" class="node-title primary-text">LEARN</text>
+            <text x="107" y="241" text-anchor="middle" class="small">nạp &amp; đánh dấu</text>
+            <text x="107" y="378" text-anchor="middle" class="node-title secondary-text">QUIZ</text>
+            <text x="107" y="401" text-anchor="middle" class="small">tạo &amp; chấm</text>
+            <text x="107" y="538" text-anchor="middle" class="node-title tertiary-text">SEARCH</text>
+            <text x="107" y="561" text-anchor="middle" class="small">local-first</text>
+
+            <!-- Edges first -->
+            <path d="M 330 229 H 384" class="edge-primary" marker-end="url(#flow-arrow-primary)"/>
+            <path d="M 552 229 H 608" class="edge-primary" marker-end="url(#flow-arrow-primary)"/>
+            <path d="M 776 229 H 832" class="edge-primary" marker-end="url(#flow-arrow-primary)"/>
+            <path d="M 1000 229 H 1054" class="edge-primary" marker-end="url(#flow-arrow-primary)"/>
+
+            <path d="M 330 389 H 384" class="edge-secondary" marker-end="url(#flow-arrow-secondary)"/>
+            <path d="M 552 389 H 608" class="edge-secondary" marker-end="url(#flow-arrow-secondary)"/>
+            <path d="M 776 389 H 832" class="edge-secondary" marker-end="url(#flow-arrow-secondary)"/>
+            <path d="M 1000 389 H 1054" class="edge-secondary" marker-end="url(#flow-arrow-secondary)"/>
+
+            <path d="M 330 549 H 384" class="edge-tertiary" marker-end="url(#flow-arrow-tertiary)"/>
+            <path d="M 552 549 H 608" class="edge-tertiary" marker-end="url(#flow-arrow-tertiary)"/>
+            <path d="M 776 549 H 812 Q 828 549 828 533 V 514 Q 828 498 844 498 H 880" class="edge-tertiary" marker-end="url(#flow-arrow-tertiary)"/>
+            <path d="M 776 549 H 812 Q 828 549 828 565 V 584 Q 828 600 844 600 H 880" class="edge-tertiary" marker-end="url(#flow-arrow-tertiary)"/>
+            <path d="M 1028 507 H 1054 Q 1070 507 1070 523 V 535 H 1080" class="edge-tertiary" marker-end="url(#flow-arrow-tertiary)"/>
+            <path d="M 1028 600 H 1054 Q 1070 600 1070 584 H 1080" class="edge-secondary" marker-end="url(#flow-arrow-secondary)"/>
+
+            <!-- Learn nodes -->
+            <rect x="194" y="188" width="136" height="82" rx="8" class="node"/>
+            <text x="212" y="220" class="node-title">Seed JSON</text>
+            <text x="212" y="245" class="node-copy">3.000 từ + fixes</text>
+            <rect x="384" y="188" width="168" height="82" rx="8" class="node-primary"/>
+            <text x="402" y="220" class="node-title">LearningRepo</text>
+            <text x="402" y="245" class="node-copy">ensure seed version</text>
+            <rect x="608" y="188" width="168" height="82" rx="8" class="node"/>
+            <text x="626" y="220" class="node-title">Room upsert</text>
+            <text x="626" y="245" class="node-copy">words · metadata</text>
+            <rect x="832" y="188" width="168" height="82" rx="8" class="node"/>
+            <text x="850" y="220" class="node-title">Learn action</text>
+            <text x="850" y="245" class="node-copy">set learned_at</text>
+            <rect x="1054" y="188" width="154" height="82" rx="8" class="node-primary"/>
+            <text x="1072" y="220" class="node-title">UI state</text>
+            <text x="1072" y="245" class="node-copy">Learned / Review</text>
+
+            <!-- Quiz nodes -->
+            <rect x="194" y="348" width="136" height="82" rx="8" class="node"/>
+            <text x="212" y="380" class="node-title">Mode</text>
+            <text x="212" y="405" class="node-copy">Daily · Review…</text>
+            <rect x="384" y="348" width="168" height="82" rx="8" class="node-secondary"/>
+            <text x="402" y="380" class="node-title">QuestionEngine</text>
+            <text x="402" y="405" class="node-copy">select + distractors</text>
+            <rect x="608" y="348" width="168" height="82" rx="8" class="node"/>
+            <text x="626" y="380" class="node-title">Quiz session</text>
+            <text x="626" y="405" class="node-copy">history + answers</text>
+            <rect x="832" y="348" width="168" height="82" rx="8" class="node"/>
+            <text x="850" y="380" class="node-title">Submit answer</text>
+            <text x="850" y="405" class="node-copy">Room transaction</text>
+            <rect x="1054" y="348" width="154" height="82" rx="8" class="node-secondary"/>
+            <text x="1072" y="380" class="node-title">Progress</text>
+            <text x="1072" y="405" class="node-copy">score + counters</text>
+
+            <!-- Search nodes -->
+            <rect x="194" y="508" width="136" height="82" rx="8" class="node"/>
+            <text x="212" y="540" class="node-title">Query</text>
+            <text x="212" y="565" class="node-copy">word / meaning</text>
+            <rect x="384" y="508" width="168" height="82" rx="8" class="node-tertiary"/>
+            <text x="402" y="540" class="node-title">SearchRepo</text>
+            <text x="402" y="565" class="node-copy">normalize query</text>
+            <rect x="608" y="508" width="168" height="82" rx="8" class="node"/>
+            <text x="626" y="540" class="node-title">Local lookup</text>
+            <text x="626" y="565" class="node-copy">Room first</text>
+            <rect x="880" y="475" width="148" height="64" rx="8" class="node-tertiary"/>
+            <text x="898" y="505" class="node-title">Local hit</text>
+            <text x="898" y="526" class="node-copy">return word</text>
+            <rect x="880" y="568" width="148" height="64" rx="8" class="node-secondary"/>
+            <text x="898" y="598" class="node-title">MyMemory</text>
+            <text x="898" y="619" class="node-copy">fallback result</text>
+            <rect x="1080" y="508" width="128" height="82" rx="8" class="node-tertiary"/>
+            <text x="1098" y="540" class="node-title">Review</text>
+            <text x="1098" y="563" class="node-copy">edit · add</text>
+            <text x="1098" y="581" class="tiny">→ learned word</text>
+
+            <!-- Decision labels -->
+            <rect x="790" y="489" width="45" height="18" rx="4" class="label-bg"/>
+            <text x="812" y="502" text-anchor="middle" class="tiny">HIT</text>
+            <rect x="790" y="592" width="48" height="18" rx="4" class="label-bg"/>
+            <text x="814" y="605" text-anchor="middle" class="tiny">MISS</text>
+
+            <!-- Legend -->
+            <text x="56" y="674" class="small">Mọi thao tác ghi đều quay về Room; ViewModel phát state mới cho Compose sau khi repository hoàn tất.</text>
+            <text x="1220" y="674" text-anchor="end" class="tiny">THREE PRIMARY JOURNEYS</text>
+          </svg>
+        </div>
+      </section>
+
+      <section id="quiz-sequence">
+        <div class="section-head">
+          <div class="num">07</div>
+          <h3>Chuỗi tạo và trả lời Quiz</h3>
+          <p>Repository khôi phục phiên ACTIVE trước khi tạo phiên mới. Mỗi answer được ghi trong một transaction có pending-answer guard để chống double tap.</p>
+        </div>
+        <div class="diagram-frame">
+          <svg viewBox="0 0 1280 720" role="img" aria-labelledby="qseq-title qseq-desc">
+            <title id="qseq-title">Sequence tạo phiên và trả lời Quiz</title>
+            <desc id="qseq-desc">UI gọi ViewModel và QuizSessionRepository để khôi phục hoặc tạo phiên, sau đó chấm đáp án và cập nhật tiến trình trong Room transaction.</desc>
+            <defs>
+              <marker id="qseq-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#78778d"/></marker>
+              <marker id="qseq-arrow-primary" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#5b4fcf"/></marker>
+            </defs>
+            <text x="56" y="54" class="kicker">SEQUENCE · QUIZ SESSION</text>
+            <text x="56" y="92" class="title">Resume first, then create</text>
+            <text x="56" y="119" class="subtitle">Một từ xuất hiện tối đa một lần trong phiên; số câu được giới hạn 1–20.</text>
+
+            <rect x="62" y="156" width="156" height="50" rx="8" class="node"/><text x="140" y="187" text-anchor="middle" class="node-title">PracticeScreen</text>
+            <rect x="286" y="156" width="184" height="50" rx="8" class="node"/><text x="378" y="187" text-anchor="middle" class="node-title">QuizViewModel</text>
+            <rect x="538" y="156" width="204" height="50" rx="8" class="node-primary"/><text x="640" y="187" text-anchor="middle" class="node-title">QuizSessionRepo</text>
+            <rect x="810" y="156" width="170" height="50" rx="8" class="node-primary"/><text x="895" y="187" text-anchor="middle" class="node-title">QuestionEngine</text>
+            <rect x="1048" y="156" width="164" height="50" rx="8" class="node-tertiary"/><text x="1130" y="187" text-anchor="middle" class="node-title">Room</text>
+            <line x1="140" y1="206" x2="140" y2="650" class="edge-dashed"/><line x1="378" y1="206" x2="378" y2="650" class="edge-dashed"/><line x1="640" y1="206" x2="640" y2="650" class="edge-dashed"/><line x1="895" y1="206" x2="895" y2="650" class="edge-dashed"/><line x1="1130" y1="206" x2="1130" y2="650" class="edge-dashed"/>
+
+            <path d="M140 238 H378" class="edge-primary" marker-end="url(#qseq-arrow-primary)"/><text x="259" y="230" text-anchor="middle" class="tiny">start(mode, type)</text>
+            <path d="M378 270 H640" class="edge-primary" marker-end="url(#qseq-arrow-primary)"/><text x="509" y="262" text-anchor="middle" class="tiny">start()</text>
+            <path d="M640 302 H1130" class="edge" marker-end="url(#qseq-arrow)"/><text x="885" y="294" text-anchor="middle" class="tiny">activeSession?</text>
+            <rect x="598" y="318" width="574" height="126" rx="8" fill="#fbfaff" stroke="#c9c5d6"/>
+            <text x="614" y="340" class="lane-label">ALT · NO ACTIVE SESSION</text>
+            <path d="M640 366 H895" class="edge" marker-end="url(#qseq-arrow)"/><text x="768" y="358" text-anchor="middle" class="tiny">select(all, mode, count)</text>
+            <path d="M640 398 H895" class="edge" marker-end="url(#qseq-arrow)"/><text x="768" y="390" text-anchor="middle" class="tiny">create(word, type) × N</text>
+            <path d="M640 430 H1130" class="edge" marker-end="url(#qseq-arrow)"/><text x="885" y="422" text-anchor="middle" class="tiny">transaction: session + question snapshots</text>
+            <path d="M640 466 H378" class="edge-dashed" marker-end="url(#qseq-arrow)"/><text x="509" y="458" text-anchor="middle" class="tiny">SavedQuiz</text>
+            <path d="M378 496 H140" class="edge-dashed" marker-end="url(#qseq-arrow)"/><text x="259" y="488" text-anchor="middle" class="tiny">render current question</text>
+
+            <path d="M140 532 H378" class="edge-primary" marker-end="url(#qseq-arrow-primary)"/><text x="259" y="524" text-anchor="middle" class="tiny">submit(answer)</text>
+            <path d="M378 562 H640" class="edge-primary" marker-end="url(#qseq-arrow-primary)"/><text x="509" y="554" text-anchor="middle" class="tiny">answer(id, position, value)</text>
+            <rect x="598" y="578" width="574" height="64" rx="8" fill="#f1f0f7" stroke="#c9c5d6"/>
+            <text x="614" y="600" class="lane-label">ATOMIC TRANSACTION</text>
+            <text x="614" y="624" class="small">guard pending position → normalize &amp; score → update answer → update user_words → score/status</text>
+            <path d="M640 658 H378" class="edge-dashed" marker-end="url(#qseq-arrow)"/><text x="509" y="650" text-anchor="middle" class="tiny">ACTIVE or COMPLETED</text>
+            <text x="56" y="696" class="small">Challenge sai không tạo user_words; các mode khác và Challenge đúng đều cập nhật progress.</text>
+            <text x="1220" y="696" text-anchor="end" class="tiny">DOUBLE-TAP SAFE</text>
+          </svg>
+        </div>
+      </section>
+
+      <section id="search-sequence">
+        <div class="section-head">
+          <div class="num">08</div>
+          <h3>Chuỗi Search local-first</h3>
+          <p>Use case chặn input không hợp lệ trước khi vào data layer. Local hit không cần mạng; local miss mới gửi query tới MyMemory.</p>
+        </div>
+        <div class="diagram-frame">
+          <svg viewBox="0 0 1280 720" role="img" aria-labelledby="sseq-title sseq-desc">
+            <title id="sseq-title">Sequence tìm kiếm local-first và thêm từ</title>
+            <desc id="sseq-desc">Search UI gọi ViewModel, use case, repository và Room; khi không có kết quả cục bộ thì gọi MyMemory, cho phép chỉnh nghĩa rồi thêm từ vào Learned.</desc>
+            <defs>
+              <marker id="sseq-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#78778d"/></marker>
+              <marker id="sseq-arrow-primary" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#087a59"/></marker>
+            </defs>
+            <text x="56" y="54" class="kicker">SEQUENCE · SEARCH + ADD</text>
+            <text x="56" y="92" class="title">The network is a fallback</text>
+            <text x="56" y="119" class="subtitle">Chỉ query được truyền ra ngoài; nghĩa dịch có thể sửa trước khi lưu vào Room.</text>
+
+            <rect x="44" y="156" width="150" height="50" rx="8" class="node"/><text x="119" y="187" text-anchor="middle" class="node-title">SearchScreen</text>
+            <rect x="238" y="156" width="174" height="50" rx="8" class="node"/><text x="325" y="187" text-anchor="middle" class="node-title">SearchViewModel</text>
+            <rect x="456" y="156" width="176" height="50" rx="8" class="node-primary"/><text x="544" y="187" text-anchor="middle" class="node-title">SearchUseCase</text>
+            <rect x="676" y="156" width="164" height="50" rx="8" class="node-primary"/><text x="758" y="187" text-anchor="middle" class="node-title">SearchRepo</text>
+            <rect x="884" y="156" width="146" height="50" rx="8" class="node-tertiary"/><text x="957" y="187" text-anchor="middle" class="node-title">Room</text>
+            <rect x="1074" y="156" width="162" height="50" rx="8" class="node-secondary"/><text x="1155" y="187" text-anchor="middle" class="node-title">MyMemory</text>
+            <line x1="119" y1="206" x2="119" y2="654" class="edge-dashed"/><line x1="325" y1="206" x2="325" y2="654" class="edge-dashed"/><line x1="544" y1="206" x2="544" y2="654" class="edge-dashed"/><line x1="758" y1="206" x2="758" y2="654" class="edge-dashed"/><line x1="957" y1="206" x2="957" y2="654" class="edge-dashed"/><line x1="1155" y1="206" x2="1155" y2="654" class="edge-dashed"/>
+
+            <path d="M119 240 H325" class="edge-tertiary" marker-end="url(#sseq-arrow-primary)"/><text x="222" y="232" text-anchor="middle" class="tiny">lookup(query)</text>
+            <path d="M325 274 H544" class="edge-tertiary" marker-end="url(#sseq-arrow-primary)"/><text x="435" y="266" text-anchor="middle" class="tiny">invoke(query)</text>
+            <rect x="470" y="290" width="148" height="44" rx="7" class="node-amber"/><text x="544" y="308" text-anchor="middle" class="tiny">VALIDATE</text><text x="544" y="325" text-anchor="middle" class="small">English · 1–80 chars</text>
+            <path d="M544 350 H758" class="edge" marker-end="url(#sseq-arrow)"/><text x="651" y="342" text-anchor="middle" class="tiny">search(normalized)</text>
+            <path d="M758 382 H957" class="edge" marker-end="url(#sseq-arrow)"/><text x="858" y="374" text-anchor="middle" class="tiny">findWord()</text>
+
+            <rect x="716" y="400" width="478" height="116" rx="8" fill="#f8fdfb" stroke="#c7eadc"/>
+            <text x="732" y="422" class="lane-label">ALT · LOCAL MISS</text>
+            <path d="M758 452 H1155" class="edge-secondary" marker-end="url(#sseq-arrow)"/><text x="956" y="444" text-anchor="middle" class="tiny">translate(query)</text>
+            <path d="M1155 484 H758" class="edge-dashed" marker-end="url(#sseq-arrow)"/><text x="956" y="476" text-anchor="middle" class="tiny">Vietnamese meaning or null</text>
+            <path d="M758 536 H325" class="edge-dashed" marker-end="url(#sseq-arrow)"/><text x="542" y="528" text-anchor="middle" class="tiny">WordSearchResult</text>
+            <path d="M325 566 H119" class="edge-dashed" marker-end="url(#sseq-arrow)"/><text x="222" y="558" text-anchor="middle" class="tiny">render · allow edit</text>
+            <path d="M119 600 H325" class="edge-tertiary" marker-end="url(#sseq-arrow-primary)"/><text x="222" y="592" text-anchor="middle" class="tiny">add(edited meaning)</text>
+            <path d="M325 632 H957" class="edge-tertiary" marker-end="url(#sseq-arrow-primary)"/><text x="641" y="624" text-anchor="middle" class="tiny">insert/update word + set learned_at</text>
+            <text x="56" y="692" class="small">Lỗi mạng tạo error state có retry; Words và dữ liệu đã học vẫn hoạt động offline.</text>
+            <text x="1220" y="692" text-anchor="end" class="tiny">QUERY-ONLY DISCLOSURE</text>
+          </svg>
+        </div>
+      </section>
+
+      <section id="lifecycle">
+        <div class="section-head">
+          <div class="num">09</div>
+          <h3>Vòng đời một từ</h3>
+          <p>Trạng thái học là trục chính. Wrong Words và Frequently Missed là các tập nhìn dẫn xuất từ bộ đếm, không phải trạng thái loại trừ nhau.</p>
+        </div>
+        <div class="diagram-frame">
+          <svg viewBox="0 0 1280 720" role="img" aria-labelledby="life-title life-desc">
+            <title id="life-title">Vòng đời từ vựng trong VocabMaster</title>
+            <desc id="life-desc">Một từ chuyển từ chưa học sang đã học, sau đó các câu trả lời cập nhật bộ đếm đúng sai và tạo các danh sách ôn tập dẫn xuất.</desc>
+            <defs>
+              <marker id="life-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#78778d"/>
+              </marker>
+              <marker id="life-arrow-primary" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#5b4fcf"/>
+              </marker>
+              <marker id="life-arrow-danger" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#c73535"/>
+              </marker>
+            </defs>
+
+            <text x="56" y="54" class="kicker">STATE + DERIVED VIEWS</text>
+            <text x="56" y="92" class="title">A word accumulates evidence</text>
+            <text x="56" y="119" class="subtitle">learned_at xác lập trạng thái học; correct_count và wrong_count tích lũy lịch sử trả lời.</text>
+
+            <!-- Edges behind nodes -->
+            <path d="M 312 315 H 454" class="edge-primary" marker-end="url(#life-arrow-primary)"/>
+            <path d="M 670 315 H 812" class="edge-primary" marker-end="url(#life-arrow-primary)"/>
+            <path d="M 920 258 V 211 Q 920 195 904 195 H 578 Q 562 195 562 211 V 258" class="edge" marker-end="url(#life-arrow)"/>
+            <path d="M 920 372 V 431 Q 920 447 936 447 H 1002" class="edge-danger" marker-end="url(#life-arrow-danger)"/>
+            <path d="M 1100 555 V 569 Q 1100 585 1084 585 H 1050" class="edge-danger" marker-end="url(#life-arrow-danger)"/>
+            <path d="M 562 372 V 410 Q 562 426 578 426 H 710 Q 726 426 726 442 V 470" class="edge-dashed" marker-end="url(#life-arrow)"/>
+            <path d="M 920 539 V 372" class="edge-dashed" marker-end="url(#life-arrow)"/>
+
+            <!-- Primary states -->
+            <rect x="92" y="258" width="220" height="114" rx="10" class="node"/>
+            <text x="116" y="293" class="lane-label">PRIMARY STATE</text>
+            <text x="116" y="326" class="node-title">UNLEARNED</text>
+            <text x="116" y="351" class="node-copy">learned_at = null</text>
+
+            <rect x="454" y="258" width="216" height="114" rx="10" class="node-primary"/>
+            <text x="478" y="293" class="lane-label primary-text">PRIMARY STATE</text>
+            <text x="478" y="326" class="node-title">LEARNED</text>
+            <text x="478" y="351" class="node-copy">learned_at != null</text>
+
+            <rect x="812" y="258" width="216" height="114" rx="10" class="node-primary"/>
+            <text x="836" y="293" class="lane-label primary-text">ACTIVITY</text>
+            <text x="836" y="326" class="node-title">QUIZ / REVIEW</text>
+            <text x="836" y="351" class="node-copy">submit one answer</text>
+
+            <!-- Derived views -->
+            <rect x="1002" y="447" width="196" height="108" rx="10" class="node-danger"/>
+            <text x="1026" y="481" class="lane-label danger-text">DERIVED VIEW</text>
+            <text x="1026" y="514" class="node-title">WRONG WORDS</text>
+            <text x="1026" y="538" class="node-copy">wrong_count &gt; 0</text>
+
+            <rect x="824" y="539" width="226" height="92" rx="10" class="node-amber"/>
+            <text x="848" y="571" class="lane-label" fill="#b76409">DERIVED VIEW</text>
+            <text x="848" y="604" class="node-title">FREQUENTLY MISSED</text>
+            <text x="848" y="622" class="tiny">wrong_count ≥ 3</text>
+
+            <rect x="636" y="470" width="180" height="66" rx="9" class="node"/>
+            <text x="660" y="498" class="lane-label">INDEPENDENT FLAG</text>
+            <text x="660" y="522" class="node-title">FAVORITE</text>
+
+            <!-- Transition labels -->
+            <rect x="323" y="274" width="120" height="66" rx="6" class="label-bg"/>
+            <text x="383" y="291" text-anchor="middle" class="tiny">LEARN / SEARCH ADD</text>
+            <text x="383" y="309" text-anchor="middle" class="tiny">OR CHALLENGE CORRECT</text>
+            <text x="383" y="328" text-anchor="middle" class="small">set learned_at</text>
+
+            <rect x="689" y="284" width="104" height="46" rx="6" class="label-bg"/>
+            <text x="741" y="301" text-anchor="middle" class="tiny">START SESSION</text>
+            <text x="741" y="319" text-anchor="middle" class="small">select word</text>
+
+            <rect x="672" y="167" width="138" height="52" rx="6" class="label-bg"/>
+            <text x="741" y="186" text-anchor="middle" class="tiny">CORRECT ANSWER</text>
+            <text x="741" y="205" text-anchor="middle" class="small">correct_count + 1</text>
+
+            <rect x="938" y="392" width="108" height="48" rx="6" class="label-bg"/>
+            <text x="992" y="410" text-anchor="middle" class="tiny">WRONG ANSWER</text>
+            <text x="992" y="429" text-anchor="middle" class="small">wrong_count + 1</text>
+
+            <rect x="590" y="396" width="112" height="24" rx="6" class="label-bg"/>
+            <text x="646" y="412" text-anchor="middle" class="tiny">FAVORITE TOGGLE</text>
+            <rect x="865" y="442" width="110" height="24" rx="6" class="label-bg"/>
+            <text x="920" y="458" text-anchor="middle" class="tiny">REVIEW AGAIN</text>
+
+            <!-- Invariant card -->
+            <rect x="92" y="456" width="520" height="140" rx="9" fill="#f1f0f7" stroke="#c9c5d6"/>
+            <text x="116" y="488" class="lane-label">IMPORTANT INVARIANT</text>
+            <text x="116" y="522" class="node-title">Một đáp án đúng không xóa lịch sử sai.</text>
+            <text x="116" y="550" class="node-copy">Khi review đúng, correct_count tăng nhưng wrong_count vẫn giữ nguyên.</text>
+            <text x="116" y="572" class="node-copy">Vì vậy một từ Learned vẫn có thể đồng thời xuất hiện trong Wrong Words.</text>
+
+            <!-- Legend -->
+            <circle cx="60" cy="674" r="6" fill="#e5deff" stroke="#5b4fcf" class="legend-dot"/>
+            <text x="75" y="678" class="small">Trạng thái / hoạt động chính</text>
+            <circle cx="248" cy="674" r="6" fill="#fee2e2" stroke="#c73535" class="legend-dot"/>
+            <text x="263" y="678" class="small">Tập nhìn do sai</text>
+            <line x1="399" y1="674" x2="433" y2="674" class="edge-dashed"/>
+            <text x="445" y="678" class="small">Quan hệ độc lập hoặc quay lại ôn</text>
+            <text x="1220" y="678" text-anchor="end" class="tiny">COUNTERS ARE CUMULATIVE</text>
+          </svg>
+        </div>
+      </section>
+
+      <section id="quiz-state">
+        <div class="section-head">
+          <div class="num">10</div>
+          <h3>Trạng thái phiên Quiz</h3>
+          <p>UI state và trạng thái persistence phối hợp để resume sau process death. Feedback là trạng thái hiển thị tạm; ACTIVE, COMPLETED và ABANDONED được lưu trong Room.</p>
+        </div>
+        <div class="diagram-frame">
+          <svg viewBox="0 0 1280 720" role="img" aria-labelledby="qstate-title qstate-desc">
+            <title id="qstate-title">State machine phiên Quiz</title>
+            <desc id="qstate-desc">Phiên Quiz đi từ Empty qua Starting đến Active, Feedback, Completed hoặc Abandoned; lỗi có thể xuất hiện trong thao tác bất đồng bộ.</desc>
+            <defs>
+              <marker id="qstate-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#78778d"/></marker>
+              <marker id="qstate-arrow-primary" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#5b4fcf"/></marker>
+              <marker id="qstate-arrow-danger" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#c73535"/></marker>
+            </defs>
+            <text x="56" y="54" class="kicker">STATE MACHINE · SESSION LIFECYCLE</text>
+            <text x="56" y="92" class="title">Persisted status survives the UI</text>
+            <text x="56" y="119" class="subtitle">busy chặn thao tác lặp; feedbackPosition giữ màn hình phản hồi trước khi chuyển câu.</text>
+
+            <!-- Edges -->
+            <path d="M112 314 H224" class="edge" marker-end="url(#qstate-arrow)"/>
+            <path d="M394 314 H506" class="edge-primary" marker-end="url(#qstate-arrow-primary)"/>
+            <path d="M694 314 H806" class="edge-primary" marker-end="url(#qstate-arrow-primary)"/>
+            <path d="M900 258 V212 Q900 196 884 196 H616 Q600 196 600 258" class="edge" marker-end="url(#qstate-arrow)"/>
+            <path d="M994 314 H1090" class="edge-primary" marker-end="url(#qstate-arrow-primary)"/>
+            <path d="M1184 370 V460 Q1184 476 1168 476 H994" class="edge" marker-end="url(#qstate-arrow)"/>
+            <path d="M600 370 V516" class="edge-danger" marker-end="url(#qstate-arrow-danger)"/>
+            <path d="M806 342 H758 Q742 342 742 358 V500 Q742 516 726 516 H650" class="edge-danger" marker-end="url(#qstate-arrow-danger)"/>
+            <path d="M806 330 H770 Q754 330 754 346 V622 Q754 638 738 638 H266 Q250 638 250 622 V608" class="edge" marker-end="url(#qstate-arrow)"/>
+            <path d="M180 562 H150 Q134 562 134 546 V346 Q134 330 150 330 H224" class="edge" marker-end="url(#qstate-arrow)"/>
+            <path d="M480 562 H420 Q404 562 404 546 V402 Q404 386 388 386 H325 Q309 386 309 370" class="edge" marker-end="url(#qstate-arrow)"/>
+
+            <circle cx="92" cy="314" r="18" fill="#1a1b2e"/>
+            <rect x="224" y="258" width="170" height="112" rx="10" class="node"/>
+            <text x="248" y="293" class="lane-label">UI</text>
+            <text x="248" y="326" class="node-title">EMPTY</text>
+            <text x="248" y="350" class="node-copy">quiz = null</text>
+
+            <rect x="506" y="258" width="188" height="112" rx="10" class="node-amber"/>
+            <text x="530" y="293" class="lane-label">ASYNC</text>
+            <text x="530" y="326" class="node-title">STARTING</text>
+            <text x="530" y="350" class="node-copy">busy = true</text>
+
+            <rect x="806" y="258" width="188" height="112" rx="10" class="node-primary"/>
+            <text x="830" y="293" class="lane-label primary-text">ROOM: ACTIVE</text>
+            <text x="830" y="326" class="node-title">QUESTION</text>
+            <text x="830" y="350" class="node-copy">first unanswered item</text>
+
+            <rect x="1090" y="258" width="188" height="112" rx="10" class="node-primary"/>
+            <text x="1114" y="293" class="lane-label primary-text">UI TRANSIENT</text>
+            <text x="1114" y="326" class="node-title">FEEDBACK</text>
+            <text x="1114" y="350" class="node-copy">feedbackPosition set</text>
+
+            <rect x="994" y="438" width="212" height="112" rx="10" class="node-tertiary"/>
+            <text x="1018" y="473" class="lane-label tertiary-text">ROOM: COMPLETED</text>
+            <text x="1018" y="506" class="node-title">RESULTS</text>
+            <text x="1018" y="530" class="node-copy">score · answer details</text>
+
+            <rect x="180" y="516" width="170" height="92" rx="10" class="node"/>
+            <text x="204" y="549" class="lane-label">ROOM</text>
+            <text x="204" y="582" class="node-title">ABANDONED</text>
+
+            <rect x="480" y="516" width="170" height="92" rx="10" class="node-danger"/>
+            <text x="504" y="549" class="lane-label danger-text">UI OVERLAY</text>
+            <text x="504" y="582" class="node-title">ERROR</text>
+
+            <rect x="126" y="280" width="84" height="28" rx="5" class="label-bg"/><text x="168" y="298" text-anchor="middle" class="tiny">INIT</text>
+            <rect x="406" y="280" width="88" height="28" rx="5" class="label-bg"/><text x="450" y="298" text-anchor="middle" class="tiny">START</text>
+            <rect x="704" y="280" width="90" height="28" rx="5" class="label-bg"/><text x="749" y="298" text-anchor="middle" class="tiny">READY</text>
+            <rect x="996" y="280" width="82" height="28" rx="5" class="label-bg"/><text x="1037" y="298" text-anchor="middle" class="tiny">ANSWER</text>
+            <rect x="704" y="168" width="96" height="28" rx="5" class="label-bg"/><text x="752" y="186" text-anchor="middle" class="tiny">NEXT · ACTIVE</text>
+            <rect x="1090" y="405" width="92" height="28" rx="5" class="label-bg"/><text x="1136" y="423" text-anchor="middle" class="tiny">NEXT · FINAL</text>
+            <rect x="688" y="612" width="78" height="24" rx="5" class="label-bg"/><text x="727" y="628" text-anchor="middle" class="tiny">ABANDON</text>
+            <rect x="360" y="452" width="92" height="24" rx="5" class="label-bg"/><text x="406" y="468" text-anchor="middle" class="tiny">CLEAR / RETRY</text>
+
+            <text x="56" y="674" class="small">Khởi động ViewModel gọi active(); nếu Room có phiên ACTIVE, UI đi thẳng tới QUESTION.</text>
+            <text x="1220" y="674" text-anchor="end" class="tiny">RESET ONLY AFTER NON-ACTIVE</text>
+          </svg>
+        </div>
+      </section>
+
+      <section id="data-model">
+        <div class="section-head">
+          <div class="num">11</div>
+          <h3>Mô hình dữ liệu cốt lõi</h3>
+          <p>Năm bảng Room phục vụ MVP. Trường được rút gọn theo vai trò để sơ đồ tập trung vào khóa, quan hệ và dữ liệu nghiệp vụ.</p>
+        </div>
+        <div class="diagram-frame">
+          <svg viewBox="0 0 1280 720" role="img" aria-labelledby="er-title er-desc">
+            <title id="er-title">Mô hình thực thể Room cốt lõi</title>
+            <desc id="er-desc">Sơ đồ quan hệ giữa words, user_words, quiz_history, quiz_answers và app_metadata.</desc>
+            <defs>
+              <marker id="er-one" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto">
+                <path d="M3 1 V11 M8 1 V11" fill="none" stroke="#78778d" stroke-width="1.5"/>
+              </marker>
+              <marker id="er-many" viewBox="0 0 14 14" refX="12" refY="7" markerWidth="10" markerHeight="10" orient="auto">
+                <path d="M2 7 L12 1 M2 7 L12 7 M2 7 L12 13" fill="none" stroke="#78778d" stroke-width="1.5"/>
+              </marker>
+            </defs>
+
+            <text x="56" y="54" class="kicker">ROOM DATABASE · SCHEMA V6</text>
+            <text x="56" y="92" class="title">Core persistence model</text>
+            <text x="56" y="119" class="subtitle">Quan hệ cascade giữ dữ liệu người dùng và đáp án đồng bộ khi một word hoặc quiz bị xóa.</text>
+
+            <!-- Edges behind entities -->
+            <path d="M 386 282 H 486" class="edge" marker-start="url(#er-one)" marker-end="url(#er-one)"/>
+            <path d="M 386 394 H 456 Q 472 394 472 410 V 524 Q 472 540 488 540 H 548" class="edge" marker-start="url(#er-one)" marker-end="url(#er-many)"/>
+            <path d="M 1080 454 V 480 Q 1080 496 1064 496 H 1000 Q 984 496 984 506" class="edge" marker-start="url(#er-one)" marker-end="url(#er-many)"/>
+
+            <!-- words -->
+            <g aria-label="Bảng words">
+              <rect x="80" y="174" width="306" height="330" rx="9" class="node-primary"/>
+              <rect x="80" y="174" width="306" height="56" rx="9" fill="#5b4fcf"/>
+              <rect x="80" y="220" width="306" height="10" fill="#5b4fcf"/>
+              <text x="104" y="210" class="node-title white">words</text>
+              <text x="362" y="210" text-anchor="end" class="tiny white">CORE</text>
+              <text x="104" y="260" class="mono primary-text">PK  id : Long</text>
+              <line x1="104" y1="275" x2="362" y2="275" class="divider"/>
+              <text x="104" y="302" class="mono">word : String</text>
+              <text x="104" y="328" class="mono">ipa : String</text>
+              <text x="104" y="354" class="mono">meaning : String</text>
+              <text x="104" y="380" class="mono">example : String</text>
+              <text x="104" y="406" class="mono">cefr_level : String</text>
+              <text x="104" y="432" class="mono">part_of_speech : String</text>
+              <text x="104" y="458" class="mono">frequency : Int</text>
+              <text x="104" y="484" class="tiny">+ selection / enrichment / timestamps</text>
+            </g>
+
+            <!-- user_words -->
+            <g aria-label="Bảng user_words">
+              <rect x="486" y="174" width="310" height="280" rx="9" class="node"/>
+              <rect x="486" y="174" width="310" height="56" rx="9" fill="#e5deff" stroke="#5b4fcf"/>
+              <rect x="486" y="220" width="310" height="10" fill="#e5deff"/>
+              <text x="510" y="210" class="node-title">user_words</text>
+              <text x="772" y="210" text-anchor="end" class="tiny primary-text">1 : 0..1</text>
+              <text x="510" y="260" class="mono primary-text">PK/FK  word_id → words.id</text>
+              <line x1="510" y1="275" x2="772" y2="275" class="divider"/>
+              <text x="510" y="302" class="mono">learned_at : Long?</text>
+              <text x="510" y="328" class="mono">correct_count : Int</text>
+              <text x="510" y="354" class="mono">wrong_count : Int</text>
+              <text x="510" y="380" class="mono">last_review : Long?</text>
+              <text x="510" y="406" class="mono">last_wrong : Long?</text>
+              <text x="510" y="432" class="mono">is_favorite : Boolean</text>
+            </g>
+
+            <!-- quiz_history -->
+            <g aria-label="Bảng quiz_history">
+              <rect x="850" y="174" width="338" height="280" rx="9" class="node-secondary"/>
+              <rect x="850" y="174" width="338" height="56" rx="9" fill="#036b97"/>
+              <rect x="850" y="220" width="338" height="10" fill="#036b97"/>
+              <text x="874" y="210" class="node-title white">quiz_history</text>
+              <text x="1164" y="210" text-anchor="end" class="tiny white">SESSION</text>
+              <text x="874" y="260" class="mono secondary-text">PK  id : String</text>
+              <line x1="874" y1="275" x2="1164" y2="275" class="divider"/>
+              <text x="874" y="302" class="mono">date : Long</text>
+              <text x="874" y="328" class="mono">mode : String</text>
+              <text x="874" y="354" class="mono">question_type : String</text>
+              <text x="874" y="380" class="mono">score / total_questions : Int</text>
+              <text x="874" y="406" class="mono">status : String</text>
+              <text x="874" y="432" class="mono">finished_at : Long?</text>
+            </g>
+
+            <!-- quiz_answers -->
+            <g aria-label="Bảng quiz_answers">
+              <rect x="548" y="506" width="488" height="158" rx="9" class="node"/>
+              <rect x="548" y="506" width="488" height="50" rx="9" fill="#f1f0f7" stroke="#78778d"/>
+              <rect x="548" y="546" width="488" height="10" fill="#f1f0f7"/>
+              <text x="572" y="538" class="node-title">quiz_answers</text>
+              <text x="1012" y="538" text-anchor="end" class="tiny">ANSWER SNAPSHOT</text>
+              <text x="572" y="584" class="mono primary-text">PK/FK  quiz_id → quiz_history.id</text>
+              <text x="572" y="610" class="mono primary-text">PK  position : Int</text>
+              <text x="572" y="636" class="mono primary-text">FK  word_id → words.id</text>
+              <text x="814" y="584" class="mono">prompt · hint · options_json</text>
+              <text x="814" y="610" class="mono">correct_answer · user_answer</text>
+              <text x="814" y="636" class="mono">is_correct · answered_at</text>
+            </g>
+
+            <!-- app_metadata -->
+            <g aria-label="Bảng app_metadata">
+              <rect x="80" y="548" width="306" height="116" rx="9" class="node-tertiary"/>
+              <text x="104" y="582" class="node-title">app_metadata</text>
+              <text x="362" y="582" text-anchor="end" class="tiny tertiary-text">STANDALONE</text>
+              <line x1="104" y1="597" x2="362" y2="597" class="divider"/>
+              <text x="104" y="624" class="mono tertiary-text">PK  key : String</text>
+              <text x="104" y="650" class="mono">value : String</text>
+            </g>
+
+            <!-- Relationship labels -->
+            <rect x="400" y="263" width="70" height="36" rx="5" class="label-bg"/>
+            <text x="435" y="279" text-anchor="middle" class="tiny">PROFILE</text>
+            <text x="435" y="294" text-anchor="middle" class="small">optional</text>
+            <rect x="434" y="452" width="102" height="40" rx="5" class="label-bg"/>
+            <text x="485" y="469" text-anchor="middle" class="tiny">REFERENCED BY</text>
+            <text x="485" y="486" text-anchor="middle" class="small">many answers</text>
+            <rect x="1016" y="458" width="104" height="34" rx="5" class="label-bg"/>
+            <text x="1068" y="472" text-anchor="middle" class="tiny">CONTAINS</text>
+            <text x="1068" y="487" text-anchor="middle" class="small">many answers</text>
+
+            <text x="56" y="696" class="small">PK = primary key · FK = foreign key · quiz_answers dùng khóa ghép (quiz_id, position).</text>
+            <text x="1220" y="696" text-anchor="end" class="tiny">LEGACY TABLES OMITTED</text>
+          </svg>
+        </div>
+        <div class="note-grid">
+          <div class="note"><b>Ownership</b><span><code>words</code> giữ nội dung từ; <code>user_words</code> giữ tiến trình riêng của người học.</span></div>
+          <div class="note"><b>Snapshot</b><span><code>quiz_answers</code> lưu cả prompt, options và đáp án để phiên quiz có thể được tái hiện ổn định.</span></div>
+          <div class="note"><b>Versioning</b><span><code>app_metadata</code> theo dõi phiên bản seed và corrections mà không phụ thuộc một từ cụ thể.</span></div>
+        </div>
+      </section>
+
+      <section id="deployment">
+        <div class="section-head">
+          <div class="num">12</div>
+          <h3>Build, kiểm định và phát hành</h3>
+          <p>Đường phát hành V1 biến source tag thành APK/AAB đã ký. Mọi quality gate phải đạt trên cùng commit và cùng cấu hình dữ liệu.</p>
+        </div>
+        <div class="diagram-frame">
+          <svg viewBox="0 0 1280 720" role="img" aria-labelledby="deploy-title deploy-desc">
+            <title id="deploy-title">Pipeline build và phát hành VocabMaster V1</title>
+            <desc id="deploy-desc">Source tag đi qua Gradle build, quality gates, R8 và signing để tạo APK, AAB, checksum, release notes và phân phối.</desc>
+            <defs>
+              <marker id="deploy-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#78778d"/></marker>
+              <marker id="deploy-arrow-primary" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#5b4fcf"/></marker>
+            </defs>
+            <text x="56" y="54" class="kicker">DELIVERY · V1 TARGET PIPELINE</text>
+            <text x="56" y="92" class="title">One tag, one auditable release</text>
+            <text x="56" y="119" class="subtitle">Signing secret nằm ngoài repository; checksum và test report đi cùng artifact bàn giao.</text>
+
+            <!-- Main pipeline edges -->
+            <path d="M252 326 H326" class="edge-primary" marker-end="url(#deploy-arrow-primary)"/>
+            <path d="M492 326 H566" class="edge-primary" marker-end="url(#deploy-arrow-primary)"/>
+            <path d="M732 326 H806" class="edge-primary" marker-end="url(#deploy-arrow-primary)"/>
+            <path d="M972 326 H1046" class="edge-primary" marker-end="url(#deploy-arrow-primary)"/>
+            <path d="M409 232 V278" class="edge" marker-end="url(#deploy-arrow)"/>
+            <path d="M649 232 V278" class="edge" marker-end="url(#deploy-arrow)"/>
+            <path d="M889 232 V278" class="edge" marker-end="url(#deploy-arrow)"/>
+            <path d="M889 374 V436" class="edge" marker-end="url(#deploy-arrow)"/>
+
+            <!-- Main pipeline nodes -->
+            <rect x="86" y="278" width="166" height="96" rx="10" class="node-primary"/>
+            <text x="108" y="313" class="lane-label primary-text">INPUT</text>
+            <text x="108" y="345" class="node-title">Source tag</text>
+            <text x="108" y="364" class="tiny">v1.0.0 candidate</text>
+
+            <rect x="326" y="278" width="166" height="96" rx="10" class="node"/>
+            <text x="348" y="313" class="lane-label">BUILD</text>
+            <text x="348" y="345" class="node-title">Gradle + JDK 17</text>
+            <text x="348" y="364" class="tiny">compile · package</text>
+
+            <rect x="566" y="278" width="166" height="96" rx="10" class="node-amber"/>
+            <text x="588" y="313" class="lane-label">VERIFY</text>
+            <text x="588" y="345" class="node-title">Quality gates</text>
+            <text x="588" y="364" class="tiny">G1 → G7</text>
+
+            <rect x="806" y="278" width="166" height="96" rx="10" class="node-primary"/>
+            <text x="828" y="313" class="lane-label primary-text">RELEASE</text>
+            <text x="828" y="345" class="node-title">R8 + signing</text>
+            <text x="828" y="364" class="tiny">minify · sign · verify</text>
+
+            <rect x="1046" y="278" width="166" height="96" rx="10" class="node-tertiary"/>
+            <text x="1068" y="313" class="lane-label tertiary-text">OUTPUT</text>
+            <text x="1068" y="345" class="node-title">Release bundle</text>
+            <text x="1068" y="364" class="tiny">APK · AAB · SHA-256</text>
+
+            <!-- Inputs and outputs -->
+            <rect x="326" y="164" width="166" height="68" rx="9" class="node"/>
+            <text x="348" y="193" class="node-title">Build environment</text>
+            <text x="348" y="216" class="tiny">SDK · API 26+ · Gradle</text>
+            <rect x="566" y="164" width="166" height="68" rx="9" class="node"/>
+            <text x="588" y="193" class="node-title">Frozen inputs</text>
+            <text x="588" y="216" class="tiny">schema v6 · seed checksum</text>
+            <rect x="806" y="164" width="166" height="68" rx="9" class="node-danger"/>
+            <text x="828" y="193" class="node-title">Keystore</text>
+            <text x="828" y="216" class="tiny">external · encrypted backup</text>
+
+            <rect x="786" y="436" width="206" height="92" rx="9" class="node-secondary"/>
+            <text x="810" y="469" class="node-title">Device matrix</text>
+            <text x="810" y="493" class="node-copy">API 26 · mid · latest</text>
+            <text x="810" y="514" class="tiny">clean install + update</text>
+
+            <rect x="1046" y="436" width="166" height="92" rx="9" class="node"/>
+            <text x="1068" y="469" class="node-title">Distribution</text>
+            <text x="1068" y="493" class="node-copy">direct install</text>
+            <text x="1068" y="514" class="node-copy">Google Play</text>
+            <path d="M1129 374 V436" class="edge-primary" marker-end="url(#deploy-arrow-primary)"/>
+
+            <!-- Gates strip -->
+            <rect x="86" y="572" width="1126" height="70" rx="9" fill="#f1f0f7" stroke="#c9c5d6"/>
+            <text x="108" y="596" class="lane-label">QUALITY GATES</text>
+            <text x="108" y="624" class="mono">G1 Functional</text>
+            <text x="260" y="624" class="mono">G2 Persistence</text>
+            <text x="426" y="624" class="mono">G3 Data</text>
+            <text x="542" y="624" class="mono">G4 UI/UX</text>
+            <text x="664" y="624" class="mono">G5 Compatibility</text>
+            <text x="842" y="624" class="mono">G6 Release</text>
+            <text x="970" y="624" class="mono">G7 Quality</text>
+
+            <text x="56" y="684" class="small">Bộ bàn giao: signed APK/AAB, checksum, release notes, test report, privacy disclosure, attribution và ảnh nghiệm thu.</text>
+            <text x="1220" y="684" text-anchor="end" class="tiny">TARGET: ≤ 40 MB APK</text>
+          </svg>
+        </div>
+      </section>
+
+      <footer>
+        <strong>Phạm vi:</strong> kiến trúc hiện tại của VocabMaster MVP trong repository. Tài liệu này dùng SVG nội tuyến, không phụ thuộc asset ngoài và có thể mở trực tiếp bằng trình duyệt.
+      </footer>
+    </main>
+  </div>
+</body>
+</html>
