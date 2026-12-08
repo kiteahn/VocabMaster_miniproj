@@ -94,6 +94,54 @@ class AuthViewModel(
         }
     }
 
+    fun quickDemoLogin() {
+        val state = _uiState.value
+        if (state.isLoading) return
+        _uiState.update { it.copy(isLoading = true, error = null) }
+        safeLaunch(
+            onError = { e ->
+                _uiState.update { it.copy(isLoading = false, error = "Lỗi xác thực: ${e.describeError()}") }
+            }
+        ) {
+            val result = when (val loginAttempt = repository.login("hocvien", "123456")) {
+                is AuthResult.Success -> loginAttempt
+                is AuthResult.Failure -> repository.register("hocvien", "Học viên PRO", "123456")
+            }
+            handleAuthResult(result)
+        }
+    }
+
+    fun quickSampleRegister() {
+        val state = _uiState.value
+        if (state.isLoading) return
+        _uiState.update { it.copy(isLoading = true, error = null) }
+        safeLaunch(
+            onError = { e ->
+                _uiState.update { it.copy(isLoading = false, error = "Lỗi xác thực: ${e.describeError()}") }
+            }
+        ) {
+            val suffix = (100..999).random()
+            val result = repository.register("learner$suffix", "Học viên #$suffix", "123456")
+            handleAuthResult(result)
+        }
+    }
+
+    private fun handleAuthResult(ketQua: AuthResult) {
+        when (ketQua) {
+            is AuthResult.Success -> _uiState.update {
+                it.copy(
+                    isLoading = false,
+                    error = null,
+                    loggedIn = true,
+                    loggedInName = ketQua.displayName
+                )
+            }
+            is AuthResult.Failure -> _uiState.update {
+                it.copy(isLoading = false, error = ketQua.message)
+            }
+        }
+    }
+
     private fun kiemTraDuLieu(state: AuthUiState): String? {
         AuthValidation.usernameError(state.username)?.let { return it }
         AuthValidation.passwordError(state.password)?.let { return it }

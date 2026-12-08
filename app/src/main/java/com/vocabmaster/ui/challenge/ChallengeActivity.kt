@@ -152,30 +152,30 @@ fun ChallengeScreen(viewModel: ChallengeViewModel) {
             Spacer(modifier = Modifier.height(12.dp))
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TheThongKe(
-                    tieuDe = "Đã hoàn thành",
-                    giaTri = "${challenges.count { it.isCompleted }}/${challenges.size}",
-                    moTa = "Thử thách",
-                    mauTieuDe = MauXanhLa,
-                    mauGiaTri = MauXanhLa,
-                    modifier = Modifier.weight(1f)
-                )
-                TheThongKe(
-                    tieuDe = "Số lần Quiz",
-                    giaTri = "${quizStats.totalQuizzes}",
-                    moTa = "Cao nhất: ${quizStats.bestScore}",
-                    mauTieuDe = MauXanhDuong,
-                    mauGiaTri = MauXanhDuong,
-                    modifier = Modifier.weight(1f)
-                )
-                TheThongKe(
-                    tieuDe = "Trung bình",
-                    giaTri = "${quizStats.averagePercent}%",
-                    moTa = "Độ chính xác",
-                    mauTieuDe = MauChinhNhat,
-                    mauGiaTri = Color.White,
-                    modifier = Modifier.weight(1f)
-                )
+                    TheThongKe(
+                        tieuDe = "Đã hoàn thành",
+                        giaTri = "${challenges.count { it.isCompleted }}/${challenges.size}",
+                        moTa = "Thử thách",
+                        mauTieuDe = MauXanhLa,
+                        mauGiaTri = MauXanhLa,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TheThongKe(
+                        tieuDe = "Số lần Quiz",
+                        giaTri = "${quizStats.totalQuizzes}",
+                        moTa = "Cao nhất: ${quizStats.bestScore}",
+                        mauTieuDe = MauXanhDuong,
+                        mauGiaTri = MauXanhDuong,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TheThongKe(
+                        tieuDe = "Trung bình",
+                        giaTri = "${quizStats.averagePercent}%",
+                        moTa = "Độ chính xác",
+                        mauTieuDe = MauChinhNhat,
+                        mauGiaTri = Color.White,
+                        modifier = Modifier.weight(1f)
+                    )
             }
 
             Spacer(modifier = Modifier.height(12.dp))

@@ -5,66 +5,104 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vocabmaster.AppContainer
 import com.vocabmaster.core.base.ViewModelFactory
+import com.vocabmaster.core.ui.LucideIcons
 import com.vocabmaster.core.ui.MauChinh
+import com.vocabmaster.core.ui.MauChinhNhat
 import com.vocabmaster.core.ui.MauChuPhu
-import com.vocabmaster.core.ui.MauDo
+import com.vocabmaster.core.ui.MauHongDo
+import com.vocabmaster.core.ui.MauHongNhat
 import com.vocabmaster.core.ui.MauNen
+import com.vocabmaster.core.ui.MauThe
 import com.vocabmaster.core.ui.MauThePhu
+import com.vocabmaster.core.ui.MauTimDam
+import com.vocabmaster.core.ui.MauTimViolet
+import com.vocabmaster.core.ui.MauVang
 import com.vocabmaster.core.ui.MauVien
+import com.vocabmaster.core.ui.MauXanhDuong
+import com.vocabmaster.core.ui.MauXanhLa
 import com.vocabmaster.core.ui.VocabTheme
 import com.vocabmaster.ui.main.MainActivity
 
 /**
  * Man hinh dang nhap / dang ky (launcher cua ung dung).
- * Tai khoan luu offline trong Room, mat khau duoc bam PBKDF2.
+ * Giao dien dong bo 100% voi thiet ke AuthScreen.tsx tren Google AI Studio.
  */
 class AuthActivity : ComponentActivity() {
 
@@ -73,16 +111,12 @@ class AuthActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         val repository = AppContainer.userRepository(this)
-
-        // Da dang nhap truoc do -> vao thang man hinh chinh
         if (repository.isLoggedIn()) {
             moManHinhChinh()
             return
         }
 
-        // Tao factory dung chung mot lan cho ca Activity, khong tao lai moi lan recompose
         val factory = ViewModelFactory { AuthViewModel(repository) }
-
         setContent {
             val viewModel: AuthViewModel = viewModel(factory = factory)
             VocabTheme {
@@ -100,192 +134,357 @@ class AuthActivity : ComponentActivity() {
     }
 }
 
-// =====================================================================
-// Giao dien dang nhap / dang ky
-// =====================================================================
 @Composable
 fun ManHinhDangNhap(
     viewModel: AuthViewModel,
     onDangNhapThanhCong: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val isLogin = uiState.mode == AuthMode.LOGIN
 
+    var showPassword by rememberSaveable { mutableStateOf(false) }
+    var showConfirmPassword by rememberSaveable { mutableStateOf(false) }
+    var appeared by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) { appeared = true }
     LaunchedEffect(uiState.loggedIn) {
         if (uiState.loggedIn) onDangNhapThanhCong()
     }
 
+    val heroAlpha by animateFloatAsState(
+        targetValue = if (appeared) 1f else 0f,
+        animationSpec = tween(350, easing = FastOutSlowInEasing),
+        label = "authHeroAlpha"
+    )
+    val heroOffset by animateDpAsState(
+        targetValue = if (appeared) 0.dp else (-10).dp,
+        animationSpec = tween(350, easing = FastOutSlowInEasing),
+        label = "authHeroOffset"
+    )
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(MauNen, Color(0xFF101735))))
+            .background(MauNen)
             .imePadding()
     ) {
+        // Subtle ambient glows matching AuthScreen.tsx
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(260.dp)
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(MauChinh.copy(alpha = 0.20f), Color.Transparent),
+                        radius = 650f
+                    )
+                )
+        )
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 80.dp, end = 12.dp)
+                .size(160.dp)
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(MauXanhDuong.copy(alpha = 0.12f), Color.Transparent)
+                    )
+                )
+        )
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 32.dp),
-            verticalArrangement = Arrangement.Center,
+                .padding(horizontal = 20.dp, vertical = 28.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Logo
-            Box(
+            // Top Hero Brand Block
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
-                    .size(64.dp)
-                    .background(
-                        brush = Brush.linearGradient(listOf(MauChinh, Color(0xFF4F46E5))),
-                        shape = RoundedCornerShape(18.dp)
-                    ),
-                contentAlignment = Alignment.Center
+                    .padding(top = 14.dp)
+                    .alpha(heroAlpha)
+                    .offset(y = heroOffset)
             ) {
+                Box(contentAlignment = Alignment.Center) {
+                    // Outer neon halo glow
+                    Box(
+                        modifier = Modifier
+                            .size(84.dp)
+                            .background(
+                                Brush.radialGradient(
+                                    listOf(MauChinh.copy(alpha = 0.55f), MauXanhDuong.copy(alpha = 0.18f), Color.Transparent)
+                                )
+                            )
+                    )
+                    // Glowing V Logo box
+                    Box(
+                        modifier = Modifier
+                            .size(64.dp)
+                            .background(
+                                brush = Brush.linearGradient(
+                                    colors = listOf(MauTimDam, MauChinh, MauXanhDuong)
+                                ),
+                                shape = RoundedCornerShape(16.dp)
+                            )
+                            .border(
+                                width = 1.dp,
+                                color = MauChinhNhat.copy(alpha = 0.45f),
+                                shape = RoundedCornerShape(16.dp)
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "V",
+                            color = Color.White,
+                            fontWeight = FontWeight.Black,
+                            fontSize = 30.sp
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = "VocabMaster",
+                        color = Color.White,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 22.sp,
+                        letterSpacing = (-0.5).sp
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Box(
+                        modifier = Modifier
+                            .background(MauXanhDuong.copy(alpha = 0.15f), RoundedCornerShape(50))
+                            .border(1.dp, MauXanhDuong.copy(alpha = 0.35f), RoundedCornerShape(50))
+                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = "PRO",
+                            color = MauXanhDuong,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 11.sp
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "V",
-                    color = Color.White,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 30.sp
+                    text = "Chinh phục từ vựng tiếng Anh thông minh với\nFlashcard 3D & Trắc nghiệm",
+                    color = MauChuPhu,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    lineHeight = 18.sp,
+                    textAlign = TextAlign.Center
                 )
             }
-            Spacer(modifier = Modifier.height(14.dp))
-            Text(
-                text = "VocabMaster",
-                color = Color.White,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 24.sp
-            )
-            Text(
-                text = "Học từ vựng tiếng Anh mỗi ngày",
-                color = MauChuPhu,
-                fontSize = 13.sp
-            )
-            Spacer(modifier = Modifier.height(26.dp))
 
-            Card(
+            Spacer(modifier = Modifier.height(20.dp))
+
+            // Main Auth Card
+            Surface(
                 modifier = Modifier
                     .widthIn(max = 420.dp)
                     .fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                border = BorderStroke(1.dp, MauVien),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                )
+                shape = RoundedCornerShape(24.dp),
+                color = MauThe.copy(alpha = 0.95f),
+                border = BorderStroke(1.dp, MauVien)
             ) {
-                Column(modifier = Modifier.padding(20.dp)) {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    // Sliding Segmented Tab Switcher
+                    SlidingAuthTabs(
+                        isLogin = isLogin,
+                        onSelectLogin = {
+                            if (!isLogin) {
+                                viewModel.switchMode()
+                                showPassword = false
+                                showConfirmPassword = false
+                            }
+                        },
+                        onSelectRegister = {
+                            if (isLogin) {
+                                viewModel.switchMode()
+                                showPassword = false
+                                showConfirmPassword = false
+                            }
+                        }
+                    )
 
-                    // Hai tab: Dang nhap / Dang ky
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(MauThePhu, RoundedCornerShape(12.dp))
-                            .padding(3.dp)
+                    // Animated Error Banner
+                    AnimatedVisibility(
+                        visible = uiState.error != null,
+                        enter = fadeIn(tween(180)) + expandVertically(tween(180)),
+                        exit = fadeOut(tween(150)) + shrinkVertically(tween(150))
                     ) {
-                        ChonCheDo(
-                            text = "Đăng nhập",
-                            dangChon = uiState.mode == AuthMode.LOGIN,
-                            onClick = {
-                                if (uiState.mode != AuthMode.LOGIN) viewModel.switchMode()
+                        uiState.error?.let { errMsg ->
+                            Row(
+                                verticalAlignment = Alignment.Top,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 12.dp)
+                                    .background(MauHongDo.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
+                                    .border(1.dp, MauHongDo.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+                                    .padding(horizontal = 12.dp, vertical = 10.dp)
+                            ) {
+                                Icon(
+                                    imageVector = LucideIcons.AlertCircle,
+                                    contentDescription = null,
+                                    tint = MauHongDo,
+                                    modifier = Modifier
+                                        .size(16.dp)
+                                        .padding(top = 1.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = errMsg,
+                                    color = MauHongNhat,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    lineHeight = 16.sp
+                                )
                             }
-                        )
-                        ChonCheDo(
-                            text = "Đăng ký",
-                            dangChon = uiState.mode == AuthMode.REGISTER,
-                            onClick = {
-                                if (uiState.mode != AuthMode.REGISTER) viewModel.switchMode()
-                            }
-                        )
+                        }
                     }
 
-                    Spacer(modifier = Modifier.height(18.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
 
-                    OutlinedTextField(
+                    // Tên đăng nhập
+                    AuthStyledTextField(
+                        label = "Tên đăng nhập",
                         value = uiState.username,
                         onValueChange = viewModel::onUsernameChange,
-                        label = { Text("Tên đăng nhập") },
-                        placeholder = { Text("vd: kiet_01", fontSize = 13.sp) },
-                        singleLine = true,
+                        placeholder = if (isLogin) {
+                            "Nhập tên đăng nhập (vd: hocvien)"
+                        } else {
+                            "Chọn tên đăng nhập (vd: minhanh)"
+                        },
+                        leadingIcon = LucideIcons.User,
+                        accentColor = MauChinh,
                         enabled = !uiState.isLoading,
-                        shape = RoundedCornerShape(12.dp),
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Ascii,
                             imeAction = ImeAction.Next
-                        ),
-                        modifier = Modifier.fillMaxWidth()
+                        )
                     )
 
-                    if (uiState.mode == AuthMode.REGISTER) {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        OutlinedTextField(
-                            value = uiState.displayName,
-                            onValueChange = viewModel::onDisplayNameChange,
-                            label = { Text("Tên hiển thị") },
-                            placeholder = { Text("vd: Kiet", fontSize = 13.sp) },
-                            singleLine = true,
-                            enabled = !uiState.isLoading,
-                            shape = RoundedCornerShape(12.dp),
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                    // Tên hiển thị (Register only, animated expand)
+                    AnimatedVisibility(
+                        visible = !isLogin,
+                        enter = fadeIn(tween(220)) + expandVertically(tween(220)),
+                        exit = fadeOut(tween(180)) + shrinkVertically(tween(180))
+                    ) {
+                        Column {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            AuthStyledTextField(
+                                label = "Tên hiển thị",
+                                value = uiState.displayName,
+                                onValueChange = viewModel::onDisplayNameChange,
+                                placeholder = "Ví dụ: Võ Anh Kiệt",
+                                leadingIcon = LucideIcons.User,
+                                accentColor = MauXanhDuong,
+                                enabled = !uiState.isLoading,
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next)
+                            )
+                        }
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
-                    OutlinedTextField(
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    // Mật khẩu
+                    AuthStyledTextField(
+                        label = "Mật khẩu",
                         value = uiState.password,
                         onValueChange = viewModel::onPasswordChange,
-                        label = { Text("Mật khẩu") },
-                        singleLine = true,
+                        placeholder = if (isLogin) {
+                            "Nhập mật khẩu (mẫu: 123456)"
+                        } else {
+                            "Tối thiểu 6 ký tự"
+                        },
+                        leadingIcon = LucideIcons.Lock,
+                        accentColor = MauChinh,
                         enabled = !uiState.isLoading,
-                        shape = RoundedCornerShape(12.dp),
-                        visualTransformation = PasswordVisualTransformation(),
+                        isPassword = true,
+                        passwordVisible = showPassword,
+                        onTogglePasswordVisible = { showPassword = !showPassword },
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Password,
-                            imeAction = if (uiState.mode == AuthMode.REGISTER) ImeAction.Next else ImeAction.Done
+                            imeAction = if (isLogin) ImeAction.Done else ImeAction.Next
                         ),
                         keyboardActions = KeyboardActions(
-                            onDone = { viewModel.submit() }
-                        ),
-                        modifier = Modifier.fillMaxWidth()
+                            onDone = { if (isLogin) viewModel.submit() }
+                        )
                     )
 
-                    if (uiState.mode == AuthMode.REGISTER) {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        OutlinedTextField(
-                            value = uiState.confirmPassword,
-                            onValueChange = viewModel::onConfirmPasswordChange,
-                            label = { Text("Nhập lại mật khẩu") },
-                            singleLine = true,
-                            enabled = !uiState.isLoading,
-                            shape = RoundedCornerShape(12.dp),
-                            visualTransformation = PasswordVisualTransformation(),
-                            keyboardOptions = KeyboardOptions(
-                                keyboardType = KeyboardType.Password,
-                                imeAction = ImeAction.Done
-                            ),
-                            keyboardActions = KeyboardActions(
-                                onDone = { viewModel.submit() }
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-
-                    uiState.error?.let { thongBao ->
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Text(
-                            text = thongBao,
-                            color = MauDo,
-                            fontSize = 13.sp,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                    // Nhập lại mật khẩu (Register only)
+                    AnimatedVisibility(
+                        visible = !isLogin,
+                        enter = fadeIn(tween(220)) + expandVertically(tween(220)),
+                        exit = fadeOut(tween(180)) + shrinkVertically(tween(180))
+                    ) {
+                        Column {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            AuthStyledTextField(
+                                label = "Nhập lại mật khẩu",
+                                value = uiState.confirmPassword,
+                                onValueChange = viewModel::onConfirmPasswordChange,
+                                placeholder = "Xác nhận lại mật khẩu",
+                                leadingIcon = LucideIcons.KeyRound,
+                                accentColor = MauXanhLa,
+                                enabled = !uiState.isLoading,
+                                isPassword = true,
+                                passwordVisible = showConfirmPassword,
+                                onTogglePasswordVisible = { showConfirmPassword = !showConfirmPassword },
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Password,
+                                    imeAction = ImeAction.Done
+                                ),
+                                keyboardActions = KeyboardActions(
+                                    onDone = { viewModel.submit() }
+                                )
+                            )
+                        }
                     }
 
                     Spacer(modifier = Modifier.height(18.dp))
 
-                    Button(
-                        onClick = viewModel::submit,
-                        enabled = !uiState.isLoading,
-                        shape = RoundedCornerShape(12.dp),
+                    // Primary Purple Gradient CTA Button with press bounce
+                    val ctaInteraction = remember { MutableInteractionSource() }
+                    val ctaPressed by ctaInteraction.collectIsPressedAsState()
+                    val ctaScale by animateFloatAsState(
+                        targetValue = if (ctaPressed) 0.98f else 1f,
+                        animationSpec = spring(stiffness = Spring.StiffnessMedium),
+                        label = "authCtaScale"
+                    )
+
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp)
+                            .scale(ctaScale)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(MauTimDam, MauChinh, MauTimViolet)
+                                )
+                            )
+                            .border(
+                                1.dp,
+                                MauChinhNhat.copy(alpha = 0.35f),
+                                RoundedCornerShape(16.dp)
+                            )
+                            .clickable(
+                                interactionSource = ctaInteraction,
+                                indication = null,
+                                enabled = !uiState.isLoading,
+                                onClick = viewModel::submit
+                            ),
+                        contentAlignment = Alignment.Center
                     ) {
                         if (uiState.isLoading) {
                             CircularProgressIndicator(
@@ -294,26 +493,157 @@ fun ManHinhDangNhap(
                                 strokeWidth = 2.dp
                             )
                         } else {
-                            Text(
-                                text = if (uiState.mode == AuthMode.LOGIN) {
-                                    "Đăng nhập"
-                                } else {
-                                    "Tạo tài khoản"
-                                },
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 15.sp
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Icon(
+                                    imageVector = if (isLogin) LucideIcons.LogIn else LucideIcons.UserPlus,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = if (isLogin) "Đăng nhập" else "Tạo tài khoản",
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp
+                                )
+                            }
                         }
                     }
 
+                    Spacer(modifier = Modifier.height(14.dp))
+                    HorizontalDivider(color = MauVien.copy(alpha = 0.8f))
                     Spacer(modifier = Modifier.height(12.dp))
+
+                    // Instant Demo Access Button
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(42.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MauThePhu.copy(alpha = 0.9f))
+                            .border(1.dp, MauXanhDuong.copy(alpha = 0.30f), RoundedCornerShape(12.dp))
+                            .clickable(enabled = !uiState.isLoading) {
+                                if (isLogin) viewModel.quickDemoLogin() else viewModel.quickSampleRegister()
+                            }
+                            .padding(horizontal = 12.dp)
+                    ) {
+                        Icon(
+                            imageVector = LucideIcons.Zap,
+                            contentDescription = null,
+                            tint = MauVang,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = if (isLogin) {
+                                "Đăng nhập mẫu tức thì (hocvien)"
+                            } else {
+                                "Đăng ký & vào app mẫu tức thì"
+                            },
+                            color = MauXanhDuong,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 12.sp
+                        )
+                    }
+
+                    if (isLogin) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = buildAnnotatedString {
+                                append("Tài khoản mẫu: ")
+                                withStyle(SpanStyle(color = Color.White, fontWeight = FontWeight.SemiBold)) {
+                                    append("hocvien")
+                                }
+                                append(" · Mật khẩu: ")
+                                withStyle(SpanStyle(color = Color.White, fontWeight = FontWeight.SemiBold)) {
+                                    append("123456")
+                                }
+                            },
+                            color = MauChuPhu,
+                            fontSize = 11.sp,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Bottom Offline Room Database Security Note Card
+            Row(
+                verticalAlignment = Alignment.Top,
+                modifier = Modifier
+                    .widthIn(max = 420.dp)
+                    .fillMaxWidth()
+                    .background(MauThe.copy(alpha = 0.75f), RoundedCornerShape(16.dp))
+                    .border(1.dp, MauVien.copy(alpha = 0.9f), RoundedCornerShape(16.dp))
+                    .padding(horizontal = 14.dp, vertical = 12.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .background(MauXanhLa.copy(alpha = 0.15f), RoundedCornerShape(10.dp))
+                        .border(1.dp, MauXanhLa.copy(alpha = 0.30f), RoundedCornerShape(10.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = LucideIcons.Database,
+                        contentDescription = null,
+                        tint = MauXanhLa,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = LucideIcons.ShieldCheck,
+                                contentDescription = null,
+                                tint = MauXanhLa,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = "Lưu cục bộ Room Database",
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp
+                            )
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = LucideIcons.WifiOff,
+                                contentDescription = null,
+                                tint = MauXanhLa,
+                                modifier = Modifier.size(12.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = "Offline",
+                                color = MauXanhLa,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 10.sp
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(3.dp))
                     Text(
-                        text = "Tài khoản được lưu trên thiết bị bằng Room Database, " +
-                            "không cần kết nối mạng.",
+                        text = "Dữ liệu tài khoản và từ vựng được bảo mật trực tiếp trên thiết bị, học mọi lúc không cần mạng.",
                         color = MauChuPhu,
                         fontSize = 11.sp,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
+                        lineHeight = 15.sp
                     )
                 }
             }
@@ -322,25 +652,165 @@ fun ManHinhDangNhap(
 }
 
 @Composable
-private fun RowScope.ChonCheDo(
-    text: String,
-    dangChon: Boolean,
-    onClick: () -> Unit
+private fun SlidingAuthTabs(
+    isLogin: Boolean,
+    onSelectLogin: () -> Unit,
+    onSelectRegister: () -> Unit
 ) {
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
-            .weight(1f)
-            .clip(RoundedCornerShape(10.dp))
-            .background(if (dangChon) MauChinh else Color.Transparent)
-            .clickable(onClick = onClick)
-            .padding(vertical = 10.dp),
-        contentAlignment = Alignment.Center
+            .fillMaxWidth()
+            .background(MauNen, RoundedCornerShape(16.dp))
+            .border(1.dp, MauVien, RoundedCornerShape(16.dp))
+            .padding(4.dp)
     ) {
-        Text(
-            text = text,
-            color = if (dangChon) Color.White else MauChuPhu,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 14.sp
+        val tabWidth = maxWidth / 2
+        val indicatorOffset by animateDpAsState(
+            targetValue = if (isLogin) 0.dp else tabWidth,
+            animationSpec = spring(stiffness = 420f, dampingRatio = 0.85f),
+            label = "authTabIndicator"
         )
+
+        // Sliding pill indicator
+        Box(
+            modifier = Modifier
+                .offset(x = indicatorOffset)
+                .width(tabWidth)
+                .height(38.dp)
+                .background(
+                    Brush.horizontalGradient(listOf(MauThePhu, Color(0xFF26325F))),
+                    RoundedCornerShape(12.dp)
+                )
+                .border(1.dp, MauChinh.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+        )
+
+        Row(modifier = Modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(38.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(onClick = onSelectLogin),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "Đăng nhập",
+                    color = if (isLogin) Color.White else MauChuPhu,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(38.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(onClick = onSelectRegister),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "Đăng ký",
+                    color = if (!isLogin) Color.White else MauChuPhu,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AuthStyledTextField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    leadingIcon: ImageVector,
+    accentColor: Color,
+    enabled: Boolean,
+    isPassword: Boolean = false,
+    passwordVisible: Boolean = false,
+    onTogglePasswordVisible: (() -> Unit)? = null,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default
+) {
+    var focused by remember { mutableStateOf(false) }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = label,
+            color = MauChuPhu,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(bottom = 6.dp)
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(44.dp)
+                .background(MauNen, RoundedCornerShape(12.dp))
+                .border(
+                    width = if (focused) 1.5.dp else 1.dp,
+                    color = if (focused) accentColor else MauVien,
+                    shape = RoundedCornerShape(12.dp)
+                )
+                .padding(start = 12.dp, end = if (isPassword) 4.dp else 12.dp)
+        ) {
+            Icon(
+                imageVector = leadingIcon,
+                contentDescription = null,
+                tint = accentColor,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Box(
+                modifier = Modifier.weight(1f),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                if (value.isEmpty()) {
+                    Text(
+                        text = placeholder,
+                        color = MauChuPhu.copy(alpha = 0.55f),
+                        fontSize = 12.sp
+                    )
+                }
+                BasicTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    enabled = enabled,
+                    singleLine = true,
+                    textStyle = TextStyle(
+                        color = Color.White,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium
+                    ),
+                    cursorBrush = SolidColor(accentColor),
+                    visualTransformation = if (isPassword && !passwordVisible) {
+                        PasswordVisualTransformation()
+                    } else {
+                        VisualTransformation.None
+                    },
+                    keyboardOptions = keyboardOptions,
+                    keyboardActions = keyboardActions,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onFocusChanged { focused = it.isFocused }
+                )
+            }
+            if (isPassword && onTogglePasswordVisible != null) {
+                IconButton(
+                    onClick = onTogglePasswordVisible,
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Icon(
+                        imageVector = if (passwordVisible) LucideIcons.EyeOff else LucideIcons.Eye,
+                        contentDescription = if (passwordVisible) "Ẩn mật khẩu" else "Hiện mật khẩu",
+                        tint = MauChuPhu,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+        }
     }
 }

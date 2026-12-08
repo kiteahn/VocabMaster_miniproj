@@ -2,10 +2,16 @@ package com.vocabmaster.ui.quiz
 
 import android.app.Activity
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -15,37 +21,46 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.Button
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -53,12 +68,15 @@ import com.vocabmaster.AppContainer
 import com.vocabmaster.core.base.ViewModelFactory
 import com.vocabmaster.core.speech.SpeechService
 import com.vocabmaster.core.ui.DauTrang
+import com.vocabmaster.core.ui.LucideIcons
 import com.vocabmaster.core.ui.MauChinh
-import com.vocabmaster.core.ui.MauChinhNhat
 import com.vocabmaster.core.ui.MauChuPhu
 import com.vocabmaster.core.ui.MauDo
+import com.vocabmaster.core.ui.MauHongNhat
 import com.vocabmaster.core.ui.MauNen
-import com.vocabmaster.core.ui.MauThePhu
+import com.vocabmaster.core.ui.MauThe
+import com.vocabmaster.core.ui.MauTimDam
+import com.vocabmaster.core.ui.MauTimNhat
 import com.vocabmaster.core.ui.MauVang
 import com.vocabmaster.core.ui.MauVien
 import com.vocabmaster.core.ui.MauXanhDuong
@@ -111,7 +129,7 @@ fun QuizScreen(
     val uiState by viewModel.uiState.collectAsState()
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = MauNen,
         modifier = Modifier.fillMaxSize()
     ) { paddingValues ->
         Column(
@@ -121,55 +139,7 @@ fun QuizScreen(
                 .padding(16.dp)
         ) {
             DauTrang()
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Bài kiểm tra từ vựng",
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
-                    Text(
-                        text = "Trắc nghiệm chọn nghĩa đúng",
-                        color = MauChuPhu,
-                        fontSize = 13.sp
-                    )
-                }
-                if (!uiState.isLoading && uiState.questionWords.isNotEmpty() && !uiState.isCompleted) {
-                    Box(
-                        modifier = Modifier
-                            .background(Color(0xFF2A2A5E), RoundedCornerShape(50))
-                            .border(1.dp, MauChinh, RoundedCornerShape(50))
-                            .padding(horizontal = 12.dp, vertical = 5.dp)
-                    ) {
-                        Text(
-                            text = "Câu ${uiState.currentIndex + 1}/${uiState.questionWords.size}",
-                            color = MauChinhNhat,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp
-                        )
-                    }
-                }
-            }
-            Spacer(modifier = Modifier.height(10.dp))
-
-            if (!uiState.isLoading && uiState.questionWords.isNotEmpty()) {
-                LinearProgressIndicator(
-                    progress = {
-                        if (uiState.isCompleted) 1f
-                        else (uiState.currentIndex + 1).toFloat() / uiState.questionWords.size
-                    },
-                    color = MauChinh,
-                    trackColor = MauThePhu,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(8.dp)
-                        .clip(CircleShape)
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-            }
+            Spacer(modifier = Modifier.height(14.dp))
 
             when {
                 uiState.isLoading -> {
@@ -179,21 +149,54 @@ fun QuizScreen(
                 uiState.questionWords.isEmpty() -> {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(16.dp),
                         border = BorderStroke(1.dp, MauVien),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                        colors = CardDefaults.cardColors(containerColor = MauThe)
                     ) {
-                        Column(modifier = Modifier.padding(20.dp)) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.padding(24.dp)
+                        ) {
+                            Icon(
+                                imageVector = LucideIcons.HelpCircle,
+                                contentDescription = null,
+                                tint = MauChuPhu.copy(alpha = 0.6f),
+                                modifier = Modifier.size(44.dp)
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
                             Text(
-                                text = "Chưa có từ nào để kiểm tra. Hãy thêm từ ở màn hình chính trước.",
-                                color = Color.White
+                                text = "Chưa đủ từ vựng để tạo bài kiểm tra",
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = "Cần thêm từ vựng ở màn hình chính để bắt đầu bài kiểm tra trắc nghiệm.",
+                                color = MauChuPhu,
+                                fontSize = 12.sp,
+                                textAlign = TextAlign.Center
                             )
                             Spacer(modifier = Modifier.height(16.dp))
-                            Button(
-                                onClick = { (context as Activity).finish() },
-                                modifier = Modifier.fillMaxWidth()
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(42.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(MauChinh)
+                                    .clickable { (context as Activity).finish() }
                             ) {
-                                Text("Quay lại")
+                                Icon(
+                                    imageVector = LucideIcons.ArrowLeft,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Quay lại thêm từ", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                             }
                         }
                     }
@@ -201,68 +204,219 @@ fun QuizScreen(
 
                 uiState.isCompleted -> {
                     val total = uiState.questionWords.size
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(20.dp),
-                        border = BorderStroke(1.dp, MauVien),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    val percentage = if (total == 0) 0 else (uiState.score * 100) / total
+                    val grade = QuizLogic.rankScore(uiState.score, total)
+                    val gradeColor = when {
+                        percentage >= 80 -> MauXanhLa
+                        percentage >= 60 -> MauChinh
+                        percentage >= 40 -> MauVang
+                        else -> MauDo
+                    }
+                    var bounce by remember { mutableStateOf(false) }
+                    LaunchedEffect(Unit) { bounce = true }
+                    val trophyScale by animateFloatAsState(
+                        targetValue = if (bounce) 1f else 0.7f,
+                        animationSpec = spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMedium),
+                        label = "trophyBounce"
+                    )
+                    val animatedResultBar by animateFloatAsState(
+                        targetValue = percentage / 100f,
+                        animationSpec = tween(700),
+                        label = "resultBar"
+                    )
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        Column(
+                        Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
+                                .background(MauThe, RoundedCornerShape(20.dp))
+                                .border(1.dp, MauVien, RoundedCornerShape(20.dp))
+                                .padding(20.dp)
                         ) {
-                            Text(
-                                text = "Bạn đã hoàn thành bài kiểm tra!",
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = Color.White,
-                                textAlign = TextAlign.Center
-                            )
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Text(
-                                text = "Điểm: ${uiState.score} / $total",
-                                fontSize = 26.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = MauXanhLa
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = "Xếp loại: ${QuizLogic.rankScore(uiState.score, total)}",
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MauVang
-                            )
-                            if (uiState.completedChallengeTitles.isNotEmpty()) {
-                                Spacer(modifier = Modifier.height(10.dp))
-                                Text(
-                                    text = "🎉 Hoàn thành thử thách: ${uiState.completedChallengeTitles.joinToString(", ")}",
-                                    color = MauXanhDuong,
-                                    fontSize = 13.sp,
-                                    textAlign = TextAlign.Center,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(20.dp))
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                Button(
-                                    onClick = { viewModel.startNewQuiz() },
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier.weight(1f)
+                                Box(
+                                    modifier = Modifier
+                                        .size(64.dp)
+                                        .scale(trophyScale)
+                                        .background(gradeColor.copy(alpha = 0.18f), RoundedCornerShape(16.dp))
+                                        .border(1.dp, gradeColor.copy(alpha = 0.45f), RoundedCornerShape(16.dp)),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    Text("Làm lại", fontWeight = FontWeight.Bold)
+                                    Icon(
+                                        imageVector = LucideIcons.Trophy,
+                                        contentDescription = null,
+                                        tint = gradeColor,
+                                        modifier = Modifier.size(32.dp)
+                                    )
                                 }
-                                OutlinedButton(
-                                    onClick = { (context as Activity).finish() },
-                                    border = BorderStroke(1.dp, MauVien),
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier.weight(1f)
+
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Text(
+                                    text = "Hoàn thành bài kiểm tra!",
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = Color.White,
+                                    textAlign = TextAlign.Center
+                                )
+                                Text(
+                                    text = "Đã hoàn thành $total câu trắc nghiệm",
+                                    fontSize = 12.sp,
+                                    color = MauChuPhu
+                                )
+
+                                Spacer(modifier = Modifier.height(16.dp))
+
+                                // 2-column Score & Grade cards
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text("Quay lại", color = Color.White)
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .background(MauNen.copy(alpha = 0.8f), RoundedCornerShape(12.dp))
+                                            .border(1.dp, MauVien, RoundedCornerShape(12.dp))
+                                            .padding(12.dp)
+                                    ) {
+                                        Text("Điểm số", color = MauChuPhu, fontSize = 11.sp)
+                                        Text(
+                                            text = "${uiState.score} / $total",
+                                            color = Color.White,
+                                            fontSize = 20.sp,
+                                            fontWeight = FontWeight.Black
+                                        )
+                                        Text(
+                                            text = "+${uiState.score * 10} XP",
+                                            color = MauXanhLa,
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .background(MauNen.copy(alpha = 0.8f), RoundedCornerShape(12.dp))
+                                            .border(1.dp, MauVien, RoundedCornerShape(12.dp))
+                                            .padding(12.dp)
+                                    ) {
+                                        Text("Xếp loại", color = MauChuPhu, fontSize = 11.sp)
+                                        Text(
+                                            text = grade,
+                                            color = gradeColor,
+                                            fontSize = 20.sp,
+                                            fontWeight = FontWeight.Black
+                                        )
+                                        Text(
+                                            text = "$percentage% chính xác",
+                                            color = MauChuPhu,
+                                            fontSize = 10.sp
+                                        )
+                                    }
+                                }
+
+                                Spacer(modifier = Modifier.height(14.dp))
+
+                                // Result progress bar
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(8.dp)
+                                        .clip(CircleShape)
+                                        .background(MauNen)
+                                        .border(1.dp, MauVien, CircleShape)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxHeight()
+                                            .fillMaxWidth(animatedResultBar.coerceIn(0f, 1f))
+                                            .clip(CircleShape)
+                                            .background(gradeColor)
+                                    )
+                                }
+
+                                if (uiState.completedChallengeTitles.isNotEmpty()) {
+                                    Spacer(modifier = Modifier.height(12.dp))
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .background(MauXanhDuong.copy(alpha = 0.12f), RoundedCornerShape(10.dp))
+                                            .border(1.dp, MauXanhDuong.copy(alpha = 0.30f), RoundedCornerShape(10.dp))
+                                            .padding(horizontal = 10.dp, vertical = 8.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = LucideIcons.Sparkles,
+                                            contentDescription = null,
+                                            tint = MauXanhDuong,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            text = "Hoàn thành thử thách: ${uiState.completedChallengeTitles.joinToString(", ")}",
+                                            color = MauXanhDuong,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
+                                }
+
+                                Spacer(modifier = Modifier.height(18.dp))
+
+                                // Làm lại | Quay lại
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.Center,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(42.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(MauChinh)
+                                            .clickable { viewModel.startNewQuiz() }
+                                    ) {
+                                        Icon(
+                                            imageVector = LucideIcons.RotateCcw,
+                                            contentDescription = null,
+                                            tint = Color.White,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("Làm lại", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    }
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.Center,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(42.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(MauNen)
+                                            .border(1.dp, MauVien, RoundedCornerShape(12.dp))
+                                            .clickable { (context as Activity).finish() }
+                                    ) {
+                                        Icon(
+                                            imageVector = LucideIcons.ArrowLeft,
+                                            contentDescription = null,
+                                            tint = MauChuPhu,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("Quay lại", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    }
                                 }
                             }
                         }
@@ -273,156 +427,336 @@ fun QuizScreen(
                     val word = uiState.currentWord ?: return@Column
                     val chieuNguoc = uiState.isReverseDirection
                     val dapAnDung = uiState.correctAnswer
+                    val totalQuestions = uiState.questionWords.size
+                    val progressTarget = (uiState.currentIndex + 1).toFloat() / totalQuestions
+                    val animatedQuizProgress by animateFloatAsState(
+                        targetValue = progressTarget,
+                        animationSpec = tween(300),
+                        label = "quizProgress"
+                    )
 
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(18.dp),
-                        border = BorderStroke(1.dp, MauVien),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Column(modifier = Modifier.padding(18.dp)) {
-                            Text(
-                                text = if (chieuNguoc) "TIẾNG VIỆT → TIẾNG ANH" else "TIẾNG ANH → TIẾNG VIỆT",
-                                color = MauXanhDuong,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold
+                        // Quiz Header Row
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Bài kiểm tra từ vựng",
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                                Text(
+                                    text = "Trắc nghiệm phản xạ nghĩa",
+                                    color = MauChuPhu,
+                                    fontSize = 11.sp
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .background(MauChinh.copy(alpha = 0.2f), RoundedCornerShape(50))
+                                    .border(1.dp, MauChinh.copy(alpha = 0.30f), RoundedCornerShape(50))
+                                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                            ) {
+                                Text(
+                                    text = "Câu ${uiState.currentIndex + 1} / $totalQuestions",
+                                    color = MauTimNhat,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp
+                                )
+                            }
+                        }
+
+                        // Progress Bar
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .clip(CircleShape)
+                                .background(MauThe)
+                                .border(1.dp, MauVien, CircleShape)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxHeight()
+                                    .fillMaxWidth(animatedQuizProgress.coerceIn(0f, 1f))
+                                    .clip(CircleShape)
+                                    .background(Brush.horizontalGradient(listOf(MauTimDam, MauChinh)))
                             )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                        }
+
+                        // Question Card (matches QuizTab.tsx & 02_kiem_tra.png)
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(MauThe, RoundedCornerShape(16.dp))
+                                .border(1.dp, MauVien, RoundedCornerShape(16.dp))
+                                .padding(16.dp)
+                        ) {
+                            Column {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .background(MauXanhDuong.copy(alpha = 0.15f), RoundedCornerShape(6.dp))
+                                            .border(1.dp, MauXanhDuong.copy(alpha = 0.30f), RoundedCornerShape(6.dp))
+                                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                                    ) {
+                                        Text(
+                                            text = if (chieuNguoc) "VI ➔ EN" else "EN ➔ VI",
+                                            color = MauXanhDuong,
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+
+                                    if (!chieuNguoc) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(30.dp)
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .background(MauNen)
+                                                .border(1.dp, MauVien, RoundedCornerShape(8.dp))
+                                                .clickable { speechService.speak(word.english) },
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = LucideIcons.Volume2,
+                                                contentDescription = "Nghe phát âm",
+                                                tint = MauTimNhat,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                        }
+                                    }
+                                }
+
+                                Spacer(modifier = Modifier.height(10.dp))
                                 Text(
                                     text = if (chieuNguoc) {
                                         "\"${word.vietnamese}\" là nghĩa của từ nào?"
                                     } else {
                                         "Từ \"${word.english}\" có nghĩa là gì?"
                                     },
-                                    fontSize = 20.sp,
-                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 17.sp,
+                                    fontWeight = FontWeight.Bold,
                                     color = Color.White,
-                                    modifier = Modifier.weight(1f)
+                                    lineHeight = 23.sp
                                 )
+
                                 if (!chieuNguoc) {
-                                    IconButton(onClick = { speechService.speak(word.english) }) {
-                                        Icon(
-                                            Icons.Filled.PlayArrow,
-                                            contentDescription = "Nghe phát âm",
-                                            tint = MauXanhDuong
-                                        )
-                                    }
-                                }
-                            }
-                            if (!chieuNguoc) {
-                                Text(
-                                    text = word.phonetic,
-                                    color = MauChuPhu,
-                                    fontStyle = FontStyle.Italic
-                                )
-                            }
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    uiState.currentChoices.chunked(2).forEachIndexed { hang, cacLuaChonHang ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            cacLuaChonHang.forEachIndexed { cot, luaChon ->
-                                val chuCai = "ABCD"[hang * 2 + cot]
-                                val laDapAnDung = uiState.hasAnswered && luaChon == dapAnDung
-                                val laLuaChonSai = uiState.hasAnswered &&
-                                    luaChon == uiState.selectedChoice &&
-                                    luaChon != dapAnDung
-
-                                Card(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clickable {
-                                            if (!uiState.hasAnswered) {
-                                                val correct = viewModel.submitAnswer(luaChon)
-                                                if (!correct) {
-                                                    Toast.makeText(
-                                                        context,
-                                                        "Sai rồi! Đáp án đúng: $dapAnDung",
-                                                        Toast.LENGTH_SHORT
-                                                    ).show()
-                                                }
-                                            }
-                                        },
-                                    shape = RoundedCornerShape(16.dp),
-                                    border = BorderStroke(
-                                        width = 1.dp,
-                                        color = when {
-                                            laDapAnDung -> MauXanhLa
-                                            laLuaChonSai -> MauDo
-                                            else -> MauVien
-                                        }
-                                    ),
-                                    colors = CardDefaults.cardColors(
-                                        containerColor = when {
-                                            laDapAnDung -> MauXanhLa
-                                            laLuaChonSai -> Color(0xFF991B1B)
-                                            else -> MaterialTheme.colorScheme.surface
-                                        }
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = word.phonetic,
+                                        color = MauChuPhu,
+                                        fontSize = 12.sp,
+                                        fontFamily = FontFamily.Monospace,
+                                        fontStyle = FontStyle.Italic
                                     )
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(14.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(28.dp)
-                                                .background(
-                                                    MaterialTheme.colorScheme.surfaceVariant,
-                                                    RoundedCornerShape(8.dp)
-                                                ),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Text(
-                                                text = "$chuCai",
-                                                fontWeight = FontWeight.Bold,
-                                                color = Color.White
-                                            )
+                                }
+                            }
+                        }
+
+                        // 4 Full-width Stacked Answer Cards matching 02_kiem_tra.png
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            uiState.currentChoices.forEachIndexed { idx, luaChon ->
+                                val letter = "ABCD".getOrElse(idx) { '?' }
+                                val hasAnswered = uiState.hasAnswered
+                                val isCorrect = luaChon == dapAnDung
+                                val isSelected = luaChon == uiState.selectedChoice
+
+                                val cardBg = when {
+                                    !hasAnswered -> MauThe
+                                    isCorrect -> MauXanhLa.copy(alpha = 0.20f)
+                                    isSelected -> MauDo.copy(alpha = 0.20f)
+                                    else -> MauThe.copy(alpha = 0.45f)
+                                }
+                                val cardBorder = when {
+                                    !hasAnswered -> MauVien
+                                    isCorrect -> MauXanhLa
+                                    isSelected -> MauDo
+                                    else -> MauVien.copy(alpha = 0.4f)
+                                }
+                                val badgeBg = when {
+                                    hasAnswered && isCorrect -> MauXanhLa
+                                    hasAnswered && isSelected -> MauDo
+                                    else -> MauNen
+                                }
+                                val badgeBorder = when {
+                                    hasAnswered && isCorrect -> MauXanhLa
+                                    hasAnswered && isSelected -> MauDo
+                                    else -> MauVien
+                                }
+                                val badgeTextColor = when {
+                                    hasAnswered && isCorrect -> Color.Black
+                                    hasAnswered && isSelected -> Color.White
+                                    else -> MauChuPhu
+                                }
+                                val optionTextColor = when {
+                                    !hasAnswered -> Color.White
+                                    isCorrect -> MauXanhLa
+                                    isSelected -> MauHongNhat
+                                    else -> MauChuPhu
+                                }
+
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .alpha(if (hasAnswered && !isCorrect && !isSelected) 0.6f else 1f)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(cardBg)
+                                        .border(1.dp, cardBorder, RoundedCornerShape(14.dp))
+                                        .clickable(enabled = !hasAnswered) {
+                                            viewModel.submitAnswer(luaChon)
                                         }
-                                        Spacer(modifier = Modifier.width(8.dp))
+                                        .padding(14.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(26.dp)
+                                            .background(badgeBg, RoundedCornerShape(8.dp))
+                                            .border(1.dp, badgeBorder, RoundedCornerShape(8.dp)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
                                         Text(
-                                            text = luaChon,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = if (laDapAnDung) MauNen else Color.White
+                                            text = "$letter",
+                                            color = badgeTextColor,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 12.sp
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Text(
+                                        text = luaChon,
+                                        color = optionTextColor,
+                                        fontWeight = if (hasAnswered && (isCorrect || isSelected)) FontWeight.Bold else FontWeight.Medium,
+                                        fontSize = 13.sp,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    if (hasAnswered && isCorrect) {
+                                        Icon(
+                                            imageVector = LucideIcons.CheckCircle2,
+                                            contentDescription = null,
+                                            tint = MauXanhLa,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    } else if (hasAnswered && isSelected) {
+                                        Icon(
+                                            imageVector = LucideIcons.XCircle,
+                                            contentDescription = null,
+                                            tint = MauDo,
+                                            modifier = Modifier.size(16.dp)
                                         )
                                     }
                                 }
                             }
-                            if (cacLuaChonHang.size == 1) {
-                                Spacer(modifier = Modifier.weight(1f))
+                        }
+
+                        // Immediate feedback & "Câu tiếp theo" button (matches QuizTab.tsx lines 362-398)
+                        AnimatedVisibility(
+                            visible = uiState.hasAnswered,
+                            enter = fadeIn(tween(200)) + expandVertically(tween(200))
+                        ) {
+                            val answeredCorrectly = uiState.selectedChoice == dapAnDung
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .background(
+                                            if (answeredCorrectly) MauXanhLa.copy(alpha = 0.15f) else MauDo.copy(alpha = 0.15f),
+                                            RoundedCornerShape(12.dp)
+                                        )
+                                        .border(
+                                            1.dp,
+                                            if (answeredCorrectly) MauXanhLa.copy(alpha = 0.30f) else MauDo.copy(alpha = 0.30f),
+                                            RoundedCornerShape(12.dp)
+                                        )
+                                        .padding(12.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (answeredCorrectly) LucideIcons.CheckCircle2 else LucideIcons.XCircle,
+                                        contentDescription = null,
+                                        tint = if (answeredCorrectly) MauXanhLa else MauHongNhat,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    if (answeredCorrectly) {
+                                        Text(
+                                            text = "Chính xác! +10 XP",
+                                            color = MauXanhLa,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 12.sp
+                                        )
+                                    } else {
+                                        Text(
+                                            text = buildAnnotatedString {
+                                                append("Chưa đúng! Đáp án đúng: ")
+                                                withStyle(
+                                                    SpanStyle(
+                                                        color = MauXanhLa,
+                                                        fontWeight = FontWeight.Bold,
+                                                        textDecoration = TextDecoration.Underline
+                                                    )
+                                                ) {
+                                                    append(dapAnDung)
+                                                }
+                                            },
+                                            color = MauHongNhat,
+                                            fontSize = 12.sp
+                                        )
+                                    }
+                                }
+
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(44.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(Brush.horizontalGradient(listOf(MauTimDam, MauChinh)))
+                                        .clickable { viewModel.nextQuestion() }
+                                ) {
+                                    Text(
+                                        text = if (uiState.currentIndex == totalQuestions - 1) "Xem kết quả" else "Câu tiếp theo",
+                                        color = Color.White,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 13.sp
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Icon(
+                                        imageVector = LucideIcons.ArrowRight,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                }
                             }
                         }
-                        Spacer(modifier = Modifier.height(10.dp))
                     }
 
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    if (uiState.hasAnswered) {
-                        Button(
-                            onClick = { viewModel.nextQuestion() },
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text = if (uiState.currentIndex == uiState.questionWords.size - 1) {
-                                    "Xem kết quả"
-                                } else {
-                                    "Câu tiếp theo"
-                                },
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(8.dp))
-                    }
-
+                    Spacer(modifier = Modifier.height(10.dp))
                     OutlinedButton(
                         onClick = { (context as Activity).finish() },
                         border = BorderStroke(1.dp, MauVien),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
+                        Icon(
+                            imageVector = LucideIcons.ArrowLeft,
+                            contentDescription = null,
+                            tint = MauChuPhu,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
                         Text("Quay lại", color = Color.White)
                     }
                 }

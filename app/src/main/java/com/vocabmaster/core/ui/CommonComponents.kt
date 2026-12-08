@@ -1,6 +1,11 @@
 package com.vocabmaster.core.ui
 
 import android.widget.Toast
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -8,7 +13,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,114 +20,228 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.vocabmaster.data.vocab.Word
+import kotlinx.coroutines.delay
 
 /**
- * Header chung cho cac man hinh (Main, Quiz, Flashcard, Challenge).
+ * Header chung dong bo 100% voi Header.tsx (logo V phat sang, VocabMaster PRO,
+ * phu de/ten nguoi dung, huy hieu gamification & nut Dang xuat gon gang).
  */
 @Composable
-fun DauTrang() {
+fun DauTrang(
+    subtitle: String = "Mini Project - Lập trình ứng dụng di động",
+    streakCount: Int? = null,
+    xpPoints: Int? = null,
+    onStatsClick: (() -> Unit)? = null,
+    onLogoutClick: (() -> Unit)? = null
+) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth()
     ) {
+        // Brand V box
         Box(
             modifier = Modifier
-                .size(42.dp)
+                .size(36.dp)
                 .background(
-                    brush = Brush.linearGradient(listOf(MauChinh, Color(0xFF4F46E5))),
-                    shape = RoundedCornerShape(12.dp)
-                ),
+                    brush = Brush.linearGradient(listOf(MauTimDam, MauChinh)),
+                    shape = RoundedCornerShape(10.dp)
+                )
+                .border(1.dp, MauTimNhat.copy(alpha = 0.4f), RoundedCornerShape(10.dp)),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = "V",
                 color = Color.White,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 20.sp
+                fontWeight = FontWeight.Black,
+                fontSize = 18.sp
             )
         }
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "VocabMaster",
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 14.sp,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Box(
+                    modifier = Modifier
+                        .background(MauXanhDuong.copy(alpha = 0.15f), RoundedCornerShape(50))
+                        .border(1.dp, MauXanhDuong.copy(alpha = 0.30f), RoundedCornerShape(50))
+                        .padding(horizontal = 6.dp, vertical = 1.dp)
+                ) {
+                    Text(
+                        text = "PRO",
+                        color = MauXanhDuong,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 9.sp
+                    )
+                }
+            }
             Text(
-                text = "Học từ vựng tiếng Anh",
-                fontWeight = FontWeight.Bold,
-                fontSize = 16.sp,
-                color = Color.White,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = "Mini Project - Lập trình ứng dụng di động",
+                text = subtitle,
                 color = MauChuPhu,
                 fontSize = 11.sp,
+                fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
         }
-        Spacer(modifier = Modifier.width(6.dp))
-        Box(
-            modifier = Modifier
-                .background(Color(0xFF2A2A5E), RoundedCornerShape(50))
-                .border(1.dp, MauChinh.copy(alpha = 0.6f), RoundedCornerShape(50))
-                .padding(horizontal = 10.dp, vertical = 4.dp)
-        ) {
-            Text(
-                text = "VocabMaster",
-                color = MauChinhNhat,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 11.sp
+
+        if (streakCount != null) {
+            Spacer(modifier = Modifier.width(6.dp))
+            HeaderStatPill(
+                icon = LucideIcons.Flame,
+                text = "$streakCount",
+                tint = MauVang,
+                bg = MauVang.copy(alpha = 0.15f),
+                border = MauVang.copy(alpha = 0.30f),
+                onClick = onStatsClick
             )
+        }
+
+        if (xpPoints != null) {
+            Spacer(modifier = Modifier.width(5.dp))
+            HeaderStatPill(
+                icon = LucideIcons.Zap,
+                text = "$xpPoints",
+                tint = MauTimNhat,
+                iconTint = MauChinh,
+                bg = MauChinh.copy(alpha = 0.15f),
+                border = MauChinh.copy(alpha = 0.30f),
+                onClick = onStatsClick
+            )
+        }
+
+        if (onLogoutClick != null) {
+            Spacer(modifier = Modifier.width(5.dp))
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(MauThePhu.copy(alpha = 0.9f))
+                    .border(1.dp, MauVien, RoundedCornerShape(10.dp))
+                    .clickable(onClick = onLogoutClick),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = LucideIcons.LogOut,
+                    contentDescription = "Đăng xuất",
+                    tint = MauChuPhu,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
         }
     }
 }
 
 @Composable
+private fun HeaderStatPill(
+    icon: ImageVector,
+    text: String,
+    tint: Color,
+    iconTint: Color = tint,
+    bg: Color,
+    border: Color,
+    onClick: (() -> Unit)?
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(bg)
+            .border(1.dp, border, RoundedCornerShape(50))
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = iconTint,
+            modifier = Modifier.size(12.dp)
+        )
+        Spacer(modifier = Modifier.width(3.dp))
+        Text(
+            text = text,
+            color = tint,
+            fontWeight = FontWeight.Bold,
+            fontSize = 11.sp
+        )
+    }
+}
+
+@Composable
 fun ChipLoc(text: String, dangChon: Boolean, onClick: () -> Unit) {
+    val bg by animateColorAsState(
+        targetValue = if (dangChon) MauChinh else MauThe,
+        animationSpec = tween(180),
+        label = "chipBg"
+    )
+    val border by animateColorAsState(
+        targetValue = if (dangChon) MauChinh else MauVien,
+        animationSpec = tween(180),
+        label = "chipBorder"
+    )
     Box(
         modifier = Modifier
-            .background(
-                if (dangChon) MauChinh else MaterialTheme.colorScheme.surface,
-                RoundedCornerShape(50)
-            )
-            .border(
-                width = 1.dp,
-                color = if (dangChon) MauChinh else MauVien,
-                shape = RoundedCornerShape(50)
-            )
+            .clip(RoundedCornerShape(50))
+            .background(bg)
+            .border(1.dp, border, RoundedCornerShape(50))
             .clickable { onClick() }
-            .padding(horizontal = 14.dp, vertical = 7.dp)
+            .padding(horizontal = 13.dp, vertical = 6.dp)
     ) {
         Text(
             text = text,
             fontSize = 12.sp,
-            fontWeight = if (dangChon) FontWeight.Bold else FontWeight.Medium,
+            fontWeight = if (dangChon) FontWeight.Bold else FontWeight.SemiBold,
             color = if (dangChon) Color.White else MauChuPhu
         )
     }
@@ -135,29 +253,30 @@ fun OThongKeNho(
     giaTri: String,
     mauTieuDe: Color,
     mauGiaTri: Color,
+    mauVien: Color = MauVien.copy(alpha = 0.4f),
     modifier: Modifier = Modifier
 ) {
     Box(
         modifier = modifier
-            .background(
-                MaterialTheme.colorScheme.surfaceVariant,
-                RoundedCornerShape(12.dp)
-            )
-            .border(1.dp, MauVien.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
-            .padding(vertical = 8.dp, horizontal = 10.dp)
+            .background(MauNen.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
+            .border(1.dp, mauVien, RoundedCornerShape(12.dp))
+            .padding(vertical = 8.dp, horizontal = 8.dp),
+        contentAlignment = Alignment.Center
     ) {
-        Column {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                text = tieuDe,
+                text = tieuDe.uppercase(),
                 color = mauTieuDe,
-                fontSize = 11.sp,
+                fontSize = 9.5.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.4.sp,
                 maxLines = 1
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = giaTri,
                 color = mauGiaTri,
-                fontSize = 18.sp,
+                fontSize = 16.sp,
                 fontWeight = FontWeight.ExtraBold
             )
         }
@@ -171,42 +290,68 @@ fun TheThongKe(
     moTa: String,
     mauTieuDe: Color,
     mauGiaTri: Color,
+    icon: ImageVector? = null,
+    iconBg: Color = mauTieuDe.copy(alpha = 0.15f),
+    iconTint: Color = mauTieuDe,
     modifier: Modifier = Modifier
 ) {
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
         border = BorderStroke(1.dp, MauVien),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        )
+        colors = CardDefaults.cardColors(containerColor = MauThe)
     ) {
-        Column(modifier = Modifier.padding(10.dp)) {
-            Text(
-                text = tieuDe,
-                color = mauTieuDe,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold
-            )
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = tieuDe,
+                    color = mauTieuDe,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                if (icon != null) {
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(24.dp)
+                            .background(iconBg, RoundedCornerShape(8.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = iconTint,
+                            modifier = Modifier.size(13.dp)
+                        )
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = giaTri,
                 color = mauGiaTri,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.ExtraBold
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Black
             )
+            Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = moTa,
-                color = MauChuPhu,
+                color = if (mauGiaTri == Color.White) MauChuPhu else mauGiaTri.copy(alpha = 0.8f),
                 fontSize = 10.sp,
-                maxLines = 1
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
 }
 
-/**
- * Dialog xac nhan dung chung (thay the cac AlertDialog lap lai cho Xoa tu, Xoa tat ca, Khoi phuc, Dang xuat).
- */
 @Composable
 fun ConfirmDialog(
     title: String,
@@ -218,8 +363,12 @@ fun ConfirmDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MauThe,
+        titleContentColor = Color.White,
+        textContentColor = MauChuPhu,
+        shape = RoundedCornerShape(20.dp),
         title = { Text(title, fontWeight = FontWeight.Bold) },
-        text = { Text(message) },
+        text = { Text(message, fontSize = 13.sp, lineHeight = 19.sp) },
         confirmButton = {
             TextButton(onClick = onConfirm) {
                 Text(confirmText, color = confirmColor, fontWeight = FontWeight.Bold)
@@ -227,14 +376,14 @@ fun ConfirmDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Hủy")
+                Text("Hủy", color = MauChuPhu)
             }
         }
     )
 }
 
 /**
- * Form Dialog dung chung cho ca Them tu moi va Cap nhat tu (loai bo trung lap code giua AddWordDialog va EditWordDialog).
+ * Dialog form them/sua tu dong bo 100% voi WordModal.tsx (Sparkles header, 4 level pills, Cancel / Save).
  */
 @Composable
 fun WordFormDialog(
@@ -249,87 +398,228 @@ fun WordFormDialog(
     var phonetic by remember(initialWord) { mutableStateOf(initialWord?.phonetic.orEmpty()) }
     var vietnamese by remember(initialWord) { mutableStateOf(initialWord?.vietnamese.orEmpty()) }
     var example by remember(initialWord) { mutableStateOf(initialWord?.example.orEmpty()) }
-    var level by remember(initialWord) { mutableStateOf(initialWord?.level.orEmpty()) }
+    var level by remember(initialWord) { mutableStateOf(initialWord?.level?.ifBlank { "A1" } ?: "A1") }
 
-    AlertDialog(
+    Dialog(
         onDismissRequest = onDismiss,
-        title = { Text(title, fontWeight = FontWeight.Bold) },
-        text = {
-            Column {
-                OutlinedTextField(
-                    value = english,
-                    onValueChange = { english = it },
-                    label = { Text("Từ tiếng Anh") },
-                    singleLine = true,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth(0.92f)
+                .padding(vertical = 12.dp),
+            shape = RoundedCornerShape(20.dp),
+            color = MauThe,
+            border = BorderStroke(1.dp, MauVien)
+        ) {
+            Column(
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(18.dp)
+            ) {
+                // Header
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = phonetic,
-                    onValueChange = { phonetic = it },
-                    label = { Text("Phiên âm (ví dụ /ˈæp.əl/)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = vietnamese,
-                    onValueChange = { vietnamese = it },
-                    label = { Text("Nghĩa tiếng Việt") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = example,
-                    onValueChange = { example = it },
-                    label = { Text("Câu ví dụ") },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = level,
-                    onValueChange = { level = it },
-                    label = { Text("Mức độ (A1, A2, ...)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    if (english.isNotBlank() && phonetic.isNotBlank() &&
-                        vietnamese.isNotBlank() && example.isNotBlank() &&
-                        level.isNotBlank()
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .background(MauChinh.copy(alpha = 0.2f), RoundedCornerShape(10.dp))
+                            .border(1.dp, MauChinh.copy(alpha = 0.3f), RoundedCornerShape(10.dp)),
+                        contentAlignment = Alignment.Center
                     ) {
-                        onSave(
-                            english.trim(),
-                            phonetic.trim(),
-                            vietnamese.trim(),
-                            example.trim(),
-                            level.trim()
+                        Icon(
+                            imageVector = LucideIcons.Sparkles,
+                            contentDescription = null,
+                            tint = MauChinh,
+                            modifier = Modifier.size(16.dp)
                         )
-                    } else {
-                        Toast.makeText(
-                            context,
-                            "Vui lòng nhập đầy đủ thông tin",
-                            Toast.LENGTH_SHORT
-                        ).show()
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = title,
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 17.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
+                        Icon(
+                            imageVector = LucideIcons.XClose,
+                            contentDescription = "Đóng cửa sổ",
+                            tint = MauChuPhu,
+                            modifier = Modifier.size(18.dp)
+                        )
                     }
                 }
-            ) {
-                Text("Lưu", fontWeight = FontWeight.Bold)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Hủy")
+                Spacer(modifier = Modifier.height(12.dp))
+                HorizontalDivider(color = MauVien)
+                Spacer(modifier = Modifier.height(14.dp))
+
+                ModalInputField("Từ tiếng Anh *", english, { english = it }, "ví dụ: gorgeous")
+                Spacer(modifier = Modifier.height(12.dp))
+                ModalInputField(
+                    "Phiên âm (IPA) *",
+                    phonetic,
+                    { phonetic = it },
+                    "ví dụ: /ˈɡɔː.dʒəs/",
+                    monospace = true
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                ModalInputField("Nghĩa tiếng Việt *", vietnamese, { vietnamese = it }, "ví dụ: tuyệt đẹp, rực rỡ")
+                Spacer(modifier = Modifier.height(12.dp))
+                ModalInputField("Câu ví dụ *", example, { example = it }, "ví dụ: What a gorgeous view!", singleLine = false)
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Text(
+                    text = "Mức độ (Level)",
+                    color = MauChuPhu,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("A1", "A2", "B1", "B2").forEach { lvl ->
+                        val selected = level.equals(lvl, ignoreCase = true)
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(if (selected) MauXanhDuong.copy(alpha = 0.2f) else MauNen)
+                                .border(
+                                    width = 1.dp,
+                                    color = if (selected) MauXanhDuong else MauVien,
+                                    shape = RoundedCornerShape(12.dp)
+                                )
+                                .clickable { level = lvl }
+                                .padding(vertical = 9.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = lvl,
+                                color = if (selected) MauXanhDuong else MauChuPhu,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+                HorizontalDivider(color = MauVien)
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(42.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .border(1.dp, MauVien, RoundedCornerShape(12.dp))
+                            .clickable(onClick = onDismiss),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("Hủy", color = MauChuPhu, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(42.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MauChinh)
+                            .clickable {
+                                if (english.isNotBlank() && phonetic.isNotBlank() &&
+                                    vietnamese.isNotBlank() && example.isNotBlank() &&
+                                    level.isNotBlank()
+                                ) {
+                                    onSave(
+                                        english.trim(),
+                                        phonetic.trim(),
+                                        vietnamese.trim(),
+                                        example.trim(),
+                                        level.trim().uppercase()
+                                    )
+                                } else {
+                                    Toast.makeText(
+                                        context,
+                                        "Vui lòng nhập đầy đủ thông tin",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("Lưu", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    }
+                }
             }
         }
-    )
+    }
 }
 
+@Composable
+private fun ModalInputField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    monospace: Boolean = false,
+    singleLine: Boolean = true
+) {
+    var focused by remember { mutableStateOf(false) }
+    Column {
+        Text(
+            text = label,
+            color = MauChuPhu,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(bottom = 6.dp)
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(MauNen, RoundedCornerShape(12.dp))
+                .border(
+                    width = if (focused) 1.5.dp else 1.dp,
+                    color = if (focused) MauChinh else MauVien,
+                    shape = RoundedCornerShape(12.dp)
+                )
+                .padding(horizontal = 12.dp, vertical = if (singleLine) 11.dp else 10.dp)
+        ) {
+            if (value.isEmpty()) {
+                Text(
+                    text = placeholder,
+                    color = MauChuPhu.copy(alpha = 0.5f),
+                    fontSize = 13.sp,
+                    fontFamily = if (monospace) FontFamily.Monospace else FontFamily.Default
+                )
+            }
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                singleLine = singleLine,
+                maxLines = if (singleLine) 1 else 3,
+                textStyle = TextStyle(
+                    color = Color.White,
+                    fontSize = 13.sp,
+                    fontFamily = if (monospace) FontFamily.Monospace else FontFamily.Default
+                ),
+                cursorBrush = SolidColor(MauChinh),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onFocusChanged { focused = it.isFocused }
+            )
+        }
+    }
+}
+
+/**
+ * WordCard khop 100% voi thiet ke WordCard.tsx & anh giao dien mau cua nguoi dung:
+ * nut loa vuong ben trai, badge loai tu (NOUN/VERB/ADJ) + cap do (A1/A2), ngoi sao yeu thich,
+ * khung Nghia/Vi du bo goc ben trong co highlight tu tieng Anh trong cau vi du,
+ * va hang nut footer gom toggle pill (Chua hoc / Da hoc), 4 icon thao tac va nut [↗ Từ điển].
+ */
 @Composable
 fun WordItem(
     word: Word,
@@ -341,152 +631,287 @@ fun WordItem(
     onShareClick: () -> Unit,
     onDictionaryClick: () -> Unit
 ) {
+    var playingPulse by remember { mutableStateOf(false) }
+    var starPop by remember { mutableStateOf(false) }
+
+    LaunchedEffect(playingPulse) {
+        if (playingPulse) {
+            delay(650)
+            playingPulse = false
+        }
+    }
+    LaunchedEffect(starPop) {
+        if (starPop) {
+            delay(220)
+            starPop = false
+        }
+    }
+
+    val speakerScale by animateFloatAsState(
+        targetValue = if (playingPulse) 0.92f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMedium),
+        label = "wordSpeakerScale"
+    )
+    val starScale by animateFloatAsState(
+        targetValue = if (starPop) 1.25f else 1f,
+        animationSpec = spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium),
+        label = "wordStarScale"
+    )
+    val posTag = remember(word.english, word.vietnamese) { inferPartOfSpeech(word.english) }
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 5.dp),
-        shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(1.dp, if (word.learned) MauXanhLa.copy(alpha = 0.45f) else MauVien),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        )
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, MauVien),
+        colors = CardDefaults.cardColors(containerColor = MauThe)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(15.dp)) {
+            // Top Header Row
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.Top
             ) {
-                Text(
-                    text = word.english,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 19.sp,
-                    color = Color.White
-                )
-                Spacer(modifier = Modifier.width(8.dp))
+                // Hero Speaker Icon Button
                 Box(
                     modifier = Modifier
-                        .border(1.dp, MauXanhDuong, RoundedCornerShape(50))
-                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                        .padding(top = 2.dp)
+                        .size(36.dp)
+                        .scale(speakerScale)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (playingPulse) MauChinh else MauNen)
+                        .border(
+                            1.dp,
+                            if (playingPulse) MauChinh else MauVien,
+                            RoundedCornerShape(12.dp)
+                        )
+                        .clickable {
+                            playingPulse = true
+                            onSpeakClick()
+                        },
+                    contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = word.level,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MauXanhDuong
+                    Icon(
+                        imageVector = LucideIcons.Volume2,
+                        contentDescription = "Phát âm từ ${word.english}",
+                        tint = if (playingPulse) Color.White else MauTimNhat,
+                        modifier = Modifier.size(16.dp)
                     )
                 }
-                Spacer(modifier = Modifier.width(6.dp))
-                if (word.learned) {
-                    Box(
-                        modifier = Modifier
-                            .background(MauXanhLa, RoundedCornerShape(50))
-                            .padding(horizontal = 8.dp, vertical = 2.dp)
-                    ) {
+
+                Spacer(modifier = Modifier.width(10.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = "✓ Đã học",
-                            fontSize = 11.sp,
+                            text = word.english,
                             fontWeight = FontWeight.Bold,
-                            color = MauNen
+                            fontSize = 18.sp,
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
+                        if (posTag != null) {
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Box(
+                                modifier = Modifier
+                                    .background(MauVien.copy(alpha = 0.6f), RoundedCornerShape(6.dp))
+                                    .padding(horizontal = 6.dp, vertical = 1.dp)
+                            ) {
+                                Text(
+                                    text = posTag,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MauChuPhu
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Box(
+                            modifier = Modifier
+                                .background(MauXanhDuong.copy(alpha = 0.15f), RoundedCornerShape(50))
+                                .border(1.dp, MauXanhDuong.copy(alpha = 0.30f), RoundedCornerShape(50))
+                                .padding(horizontal = 8.dp, vertical = 1.dp)
+                        ) {
+                            Text(
+                                text = word.level,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MauXanhDuong
+                            )
+                        }
                     }
-                } else {
-                    Box(
-                        modifier = Modifier
-                            .border(1.dp, MauChuPhu.copy(alpha = 0.6f), RoundedCornerShape(50))
-                            .padding(horizontal = 8.dp, vertical = 2.dp)
-                    ) {
-                        Text(
-                            text = "Chưa học",
-                            fontSize = 11.sp,
-                            color = MauChuPhu
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.weight(1f))
-                Text(
-                    text = if (word.favorite) "★" else "☆",
-                    fontSize = 22.sp,
-                    color = if (word.favorite) MauVang else MauChuPhu,
-                    modifier = Modifier
-                        .clickable { onFavoriteClick() }
-                        .padding(horizontal = 4.dp)
-                )
-            }
-            Text(
-                text = word.phonetic,
-                color = MauChuPhu,
-                fontStyle = FontStyle.Italic,
-                fontSize = 13.sp
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Row {
-                Text(text = "Nghĩa: ", color = MauChuPhu, fontSize = 14.sp)
-                Text(text = word.vietnamese, fontWeight = FontWeight.Bold, color = Color.White, fontSize = 14.sp)
-            }
-            Spacer(modifier = Modifier.height(2.dp))
-            Row {
-                Text(text = "Ví dụ: ", color = MauChuPhu, fontSize = 13.sp)
-                Text(
-                    text = "'${word.example}'",
-                    color = MauChuPhu,
-                    fontStyle = FontStyle.Italic,
-                    fontSize = 13.sp
-                )
-            }
-            Spacer(modifier = Modifier.height(10.dp))
-            HorizontalDivider(color = MauVien)
-            Spacer(modifier = Modifier.height(10.dp))
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Button(
-                    onClick = onLearnClick,
-                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
-                    colors = if (word.learned) {
-                        ButtonDefaults.buttonColors(containerColor = MauXanhLa, contentColor = MauNen)
-                    } else {
-                        ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                            contentColor = Color.White
-                        )
-                    },
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.weight(1.25f)
-                ) {
+                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        if (word.learned) "Đã học" else "Học từ này",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1
+                        text = word.phonetic,
+                        color = MauChuPhu,
+                        fontFamily = FontFamily.Monospace,
+                        fontStyle = FontStyle.Italic,
+                        fontSize = 12.sp
                     )
                 }
-                WordActionButton("Nghe", onSpeakClick, Modifier.weight(0.95f))
-                WordActionButton("Sửa", onEditClick, Modifier.weight(0.9f))
-                WordActionButton("Xóa", onDeleteClick, Modifier.weight(0.9f))
+
+                // Favorite Star Button
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable {
+                            starPop = true
+                            onFavoriteClick()
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = if (word.favorite) LucideIcons.StarFilled else LucideIcons.StarOutline,
+                        contentDescription = if (word.favorite) "Bỏ yêu thích" else "Yêu thích",
+                        tint = if (word.favorite) MauVang else MauChuPhu.copy(alpha = 0.6f),
+                        modifier = Modifier
+                            .size(19.dp)
+                            .scale(starScale)
+                    )
+                }
             }
-            Spacer(modifier = Modifier.height(6.dp))
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Inner Meaning & Example Area
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MauNen.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
+                    .border(1.dp, MauVien.copy(alpha = 0.4f), RoundedCornerShape(12.dp))
+                    .padding(12.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "NGHĨA:",
+                        color = MauChuPhu,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 0.5.sp
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = word.vietnamese,
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp
+                    )
+                }
+                Spacer(modifier = Modifier.height(7.dp))
+                HorizontalDivider(color = MauVien.copy(alpha = 0.3f))
+                Spacer(modifier = Modifier.height(7.dp))
+                Row(verticalAlignment = Alignment.Top) {
+                    Text(
+                        text = "VÍ DỤ:",
+                        color = MauChuPhu.copy(alpha = 0.8f),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 0.5.sp,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = remember(word.example, word.english) {
+                            highlightWordInExample(word.example, word.english)
+                        },
+                        color = MauChuPhu,
+                        fontStyle = FontStyle.Italic,
+                        fontSize = 12.sp,
+                        lineHeight = 18.sp
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+            HorizontalDivider(color = MauVien.copy(alpha = 0.5f))
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Action Footer
             Row(
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Button(
-                    onClick = onShareClick,
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                    shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                        contentColor = Color.White
+                // Learned Status Toggle Pill
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(
+                            if (word.learned) MauXanhLa.copy(alpha = 0.15f)
+                            else MauVien.copy(alpha = 0.30f)
+                        )
+                        .border(
+                            1.dp,
+                            if (word.learned) MauXanhLa.copy(alpha = 0.40f) else MauVien,
+                            RoundedCornerShape(50)
+                        )
+                        .clickable(onClick = onLearnClick)
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    if (word.learned) {
+                        Icon(
+                            imageVector = LucideIcons.CheckCircle2,
+                            contentDescription = null,
+                            tint = MauXanhLa,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .size(12.dp)
+                                .border(2.dp, MauChuPhu, CircleShape)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = if (word.learned) "Đã học" else "Chưa học",
+                        color = if (word.learned) MauXanhLa else MauChuPhu,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
                     )
-                ) {
-                    Text("Chia sẻ", fontSize = 12.sp)
                 }
-                Spacer(modifier = Modifier.weight(1f))
-                TextButton(
-                    onClick = onDictionaryClick,
-                    colors = ButtonDefaults.textButtonColors(contentColor = MauXanhDuong)
+
+                // Secondary Tool Buttons
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    Text("Tra từ điển →", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    SmallToolIcon(LucideIcons.Volume2, "Nghe phát âm", MauChuPhu) {
+                        playingPulse = true
+                        onSpeakClick()
+                    }
+                    SmallToolIcon(LucideIcons.Edit2, "Chỉnh sửa từ", MauChuPhu, onEditClick)
+                    SmallToolIcon(LucideIcons.Trash2, "Xóa từ", MauChuPhu, onDeleteClick)
+                    SmallToolIcon(LucideIcons.Share2, "Chia sẻ từ", MauChuPhu, onShareClick)
+
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(MauXanhDuong.copy(alpha = 0.10f))
+                            .border(1.dp, MauXanhDuong.copy(alpha = 0.25f), RoundedCornerShape(8.dp))
+                            .clickable(onClick = onDictionaryClick)
+                            .padding(horizontal = 8.dp, vertical = 5.dp)
+                    ) {
+                        Icon(
+                            imageVector = LucideIcons.ExternalLink,
+                            contentDescription = null,
+                            tint = MauXanhDuong,
+                            modifier = Modifier.size(12.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = "Từ điển",
+                            color = MauXanhDuong,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                 }
             }
         }
@@ -494,21 +919,66 @@ fun WordItem(
 }
 
 @Composable
-private fun WordActionButton(
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
+private fun SmallToolIcon(
+    icon: ImageVector,
+    description: String,
+    tint: Color,
+    onClick: () -> Unit
 ) {
-    Button(
-        onClick = onClick,
-        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-            contentColor = Color.White
-        ),
-        shape = RoundedCornerShape(10.dp),
-        modifier = modifier
+    Box(
+        modifier = Modifier
+            .size(30.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
     ) {
-        Text(label, fontSize = 12.sp, maxLines = 1)
+        Icon(
+            imageVector = icon,
+            contentDescription = description,
+            tint = tint,
+            modifier = Modifier.size(15.dp)
+        )
     }
+}
+
+internal fun highlightWordInExample(exampleText: String, targetWord: String) = buildAnnotatedString {
+    append("\"")
+    val trimmed = targetWord.trim()
+    if (trimmed.isEmpty()) {
+        append(exampleText)
+    } else {
+        val regex = Regex(Regex.escape(trimmed), RegexOption.IGNORE_CASE)
+        var lastIndex = 0
+        for (match in regex.findAll(exampleText)) {
+            if (match.range.first > lastIndex) {
+                append(exampleText.substring(lastIndex, match.range.first))
+            }
+            withStyle(
+                SpanStyle(
+                    color = MauTimNhat,
+                    fontWeight = FontWeight.Bold,
+                    fontStyle = FontStyle.Normal,
+                    textDecoration = TextDecoration.Underline
+                )
+            ) {
+                append(match.value)
+            }
+            lastIndex = match.range.last + 1
+        }
+        if (lastIndex < exampleText.length) {
+            append(exampleText.substring(lastIndex))
+        }
+    }
+    append("\"")
+}
+
+internal fun inferPartOfSpeech(english: String): String? = when (english.trim().lowercase()) {
+    "apple", "book", "home", "school", "teacher", "friend", "water", "family",
+    "music", "morning", "computer", "library", "people", "world", "city", "time",
+    "night", "rain", "dog", "cat", "money", "food", "story", "dream", "question",
+    "answer", "idea", "future", "country", "language" -> "NOUN"
+    "learn", "speak", "eat", "run", "travel", "remember", "read", "write",
+    "listen", "watch", "play", "help", "buy", "think", "try" -> "VERB"
+    "happy", "beautiful", "important", "different", "interesting" -> "ADJ"
+    else -> null
 }
