@@ -6,8 +6,14 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import com.vocabmaster.core.ui.enableDarkEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -29,9 +35,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -58,26 +66,32 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vocabmaster.AppContainer
 import com.vocabmaster.core.base.ViewModelFactory
 import com.vocabmaster.core.speech.SpeechService
+import com.vocabmaster.core.ui.AiStudioEase
 import com.vocabmaster.core.ui.AppNavigator
 import com.vocabmaster.core.ui.ChipLoc
 import com.vocabmaster.core.ui.ConfirmDialog
+import com.vocabmaster.core.ui.InPhoneTopToast
 import com.vocabmaster.core.ui.LucideIcons
 import com.vocabmaster.core.ui.MauChinh
 import com.vocabmaster.core.ui.MauChinhNhat
@@ -102,6 +116,11 @@ import com.vocabmaster.data.vocab.Word
 import com.vocabmaster.data.vocab.WordFilter
 import com.vocabmaster.data.vocab.WordSort
 import com.vocabmaster.ui.auth.AuthActivity
+import com.vocabmaster.ui.flashcard.FlashcardTabContent
+import com.vocabmaster.ui.flashcard.FlashcardViewModel
+import com.vocabmaster.ui.quiz.QuizTabContent
+import com.vocabmaster.ui.quiz.QuizViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
@@ -136,12 +155,32 @@ class MainActivity : ComponentActivity() {
                 userId = userId
             )
         }
+        val quizFactory = ViewModelFactory {
+            QuizViewModel(
+                wordRepository = AppContainer.wordRepository(this),
+                quizRepository = AppContainer.quizRepository(this),
+                challengeRepository = AppContainer.challengeRepository(this),
+                userId = userId,
+                questionCount = 5
+            )
+        }
+        val flashcardFactory = ViewModelFactory {
+            FlashcardViewModel(
+                wordRepository = AppContainer.wordRepository(this),
+                challengeRepository = AppContainer.challengeRepository(this),
+                userId = userId
+            )
+        }
 
         setContent {
             val viewModel: VocabViewModel = viewModel(factory = factory)
+            val quizViewModel: QuizViewModel = viewModel(factory = quizFactory)
+            val flashcardViewModel: FlashcardViewModel = viewModel(factory = flashcardFactory)
             VocabTheme {
                 VocabApp(
                     viewModel = viewModel,
+                    quizViewModel = quizViewModel,
+                    flashcardViewModel = flashcardViewModel,
                     speechService = speechService,
                     tenNguoiDung = tenNguoiDung,
                     username = accountHandle,
@@ -165,10 +204,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    @Suppress("DEPRECATION")
     private fun moManHinhDangNhap() {
         val intent = Intent(this, AuthActivity::class.java)
         intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         startActivity(intent)
+        overridePendingTransition(0, 0)
         finish()
     }
 
@@ -181,6 +222,8 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun VocabApp(
     viewModel: VocabViewModel,
+    quizViewModel: QuizViewModel,
+    flashcardViewModel: FlashcardViewModel,
     speechService: SpeechService,
     tenNguoiDung: String,
     username: String,
@@ -189,6 +232,7 @@ fun VocabApp(
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
+    val quizUiState by quizViewModel.uiState.collectAsState()
     val query by viewModel.query.collectAsState()
     val stats by viewModel.stats.collectAsState()
     val levelStats by viewModel.levelStats.collectAsState()
@@ -197,6 +241,7 @@ fun VocabApp(
     val challengePoints by viewModel.challengePoints.collectAsState()
 
     var tabDangChon by remember { mutableIntStateOf(requestedTab) }
+    var lastQuizTotalWords by remember { mutableIntStateOf(-1) }
     val trangThaiDanhSach = rememberLazyListState()
     var menuExpanded by remember { mutableStateOf(false) }
     var showAddDialog by remember { mutableStateOf(false) }
@@ -207,12 +252,43 @@ fun VocabApp(
     var selectedWord by remember { mutableStateOf<Word?>(null) }
     var editingWord by remember { mutableStateOf<Word?>(null) }
     var searchFocused by remember { mutableStateOf(false) }
+    var appeared by remember { mutableStateOf(false) }
+    var topToastMessage by remember { mutableStateOf<String?>(null) }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
+    fun showTopToast(msg: String) {
+        topToastMessage = msg
+    }
+
+    LaunchedEffect(Unit) {
+        appeared = true
+        topToastMessage = "Chào mừng trở lại, $tenNguoiDung!"
+    }
+
+    LaunchedEffect(topToastMessage) {
+        val currentMsg = topToastMessage ?: return@LaunchedEffect
+        delay(2800)
+        if (topToastMessage == currentMsg) {
+            topToastMessage = null
+        }
+    }
+
     LaunchedEffect(requestedTab) {
         tabDangChon = requestedTab
+    }
+
+    LaunchedEffect(tabDangChon, stats.total) {
+        if (tabDangChon == 1) {
+            if (lastQuizTotalWords != -1 && lastQuizTotalWords != stats.total && !quizUiState.hasAnswered) {
+                quizViewModel.startNewQuiz()
+            }
+            lastQuizTotalWords = stats.total
+        } else if (tabDangChon == 2) {
+            flashcardViewModel.syncIfCountChanged(stats.total)
+        }
+        speechService.stop()
     }
 
     LaunchedEffect(query) {
@@ -234,12 +310,34 @@ fun VocabApp(
 
     LaunchedEffect(Unit) {
         viewModel.messages.collect { thongBao ->
-            snackbarHostState.showSnackbar(thongBao)
+            showTopToast(thongBao)
+        }
+    }
+    LaunchedEffect(Unit) {
+        quizViewModel.messages.collect { thongBao ->
+            showTopToast(thongBao)
+        }
+    }
+    LaunchedEffect(Unit) {
+        flashcardViewModel.messages.collect { thongBao ->
+            showTopToast(thongBao)
         }
     }
 
+    val appAlpha by animateFloatAsState(
+        targetValue = if (appeared) 1f else 0.72f,
+        animationSpec = tween(260, easing = AiStudioEase),
+        label = "mainAppAlpha"
+    )
+    val appOffsetY by animateDpAsState(
+        targetValue = if (appeared) 0.dp else 10.dp,
+        animationSpec = tween(260, easing = AiStudioEase),
+        label = "mainAppOffsetY"
+    )
+
     Scaffold(
         containerColor = MauNen,
+        modifier = Modifier.fillMaxSize(),
         topBar = {
             VocabHeaderBar(
                 subtitle = "Xin chào, $tenNguoiDung",
@@ -254,50 +352,87 @@ fun VocabApp(
                 activeTab = tabDangChon,
                 wordCount = stats.total,
                 onSelectVocab = { tabDangChon = 0 },
-                onSelectQuiz = { AppNavigator.openQuiz(context) },
-                onSelectFlashcard = { AppNavigator.openFlashcard(context) },
+                onSelectQuiz = { tabDangChon = 1 },
+                onSelectFlashcard = { tabDangChon = 2 },
                 onSelectProgress = { tabDangChon = 3 }
             )
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
     ) { paddingValues ->
-        if (tabDangChon == 3) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues)
-                    .padding(horizontal = 14.dp, vertical = 12.dp)
-            ) {
-                ManHinhTienDo(
-                    stats = stats,
-                    levelStats = levelStats,
-                    quizStats = quizStats,
-                    challenges = challenges,
-                    challengePoints = challengePoints,
-                    displayName = tenNguoiDung,
-                    username = username,
-                    onMoThuThach = { AppNavigator.openChallenges(context) },
-                    onDangXuat = { showLogoutDialog = true },
-                    onKhoiPhuc = { showResetDialog = true }
-                )
-            }
-        } else {
-            val animatedPercent by animateFloatAsState(
-                targetValue = if (stats.total == 0) 0f else stats.learned.toFloat() / stats.total,
-                animationSpec = tween(500),
-                label = "mainVocabProgress"
-            )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+                .alpha(appAlpha)
+                .graphicsLayer { translationY = appOffsetY.toPx() }
+        ) {
+            AnimatedContent(
+                targetState = tabDangChon,
+                transitionSpec = {
+                    (fadeIn(tween(220, easing = AiStudioEase)) +
+                        slideInVertically(tween(220, easing = AiStudioEase)) { 18 }) togetherWith
+                        fadeOut(tween(140))
+                },
+                label = "mainTabSwitch",
+                modifier = Modifier.fillMaxSize()
+            ) { currentTab ->
+                when (currentTab) {
+                    1 -> {
+                        QuizTabContent(
+                            viewModel = quizViewModel,
+                            speechService = speechService,
+                            onBackToVocab = { tabDangChon = 0 },
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 14.dp, vertical = 12.dp)
+                        )
+                    }
 
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 14.dp)
-                ) {
+                    2 -> {
+                        FlashcardTabContent(
+                            viewModel = flashcardViewModel,
+                            speechService = speechService,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState())
+                                .padding(horizontal = 14.dp, vertical = 12.dp)
+                        )
+                    }
+
+                    3 -> {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 14.dp, vertical = 12.dp)
+                        ) {
+                            ManHinhTienDo(
+                                stats = stats,
+                                levelStats = levelStats,
+                                quizStats = quizStats,
+                                challenges = challenges,
+                                challengePoints = challengePoints,
+                                displayName = tenNguoiDung,
+                                username = username,
+                                onMoThuThach = { AppNavigator.openChallenges(context) },
+                                onDangXuat = { showLogoutDialog = true },
+                                onKhoiPhuc = { showResetDialog = true }
+                            )
+                        }
+                    }
+
+                    else -> {
+                        val animatedPercent by animateFloatAsState(
+                            targetValue = if (stats.total == 0) 0f else stats.learned.toFloat() / stats.total,
+                            animationSpec = tween(500),
+                            label = "mainVocabProgress"
+                        )
+
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(horizontal = 14.dp)
+                            ) {
                 Spacer(modifier = Modifier.height(12.dp))
 
                 // Progress Banner Card (matches WordListTab.tsx & 01_tu_vung.png)
@@ -755,6 +890,17 @@ fun VocabApp(
                     )
                 }
             }
+                    }
+                }
+            }
+
+            InPhoneTopToast(
+                message = topToastMessage,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 8.dp)
+                    .zIndex(50f)
+            )
         }
     }
 
@@ -775,7 +921,7 @@ fun VocabApp(
                     )
                 )
                 showAddDialog = false
-                Toast.makeText(context, "Đã thêm từ thành công", Toast.LENGTH_SHORT).show()
+                showTopToast("Đã thêm từ mới \"$english\"! +15 XP")
             }
         )
     }
@@ -798,7 +944,7 @@ fun VocabApp(
                     )
                 )
                 editingWord = null
-                Toast.makeText(context, "Đã cập nhật từ", Toast.LENGTH_SHORT).show()
+                showTopToast("Đã cập nhật từ \"$english\"!")
             }
         )
     }

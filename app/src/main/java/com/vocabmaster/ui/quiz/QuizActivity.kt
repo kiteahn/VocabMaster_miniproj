@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import com.vocabmaster.core.ui.enableDarkEdgeToEdge
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -161,12 +162,41 @@ fun QuizScreen(
         },
         modifier = Modifier.fillMaxSize()
     ) { paddingValues ->
-        Column(
+        QuizTabContent(
+            viewModel = viewModel,
+            speechService = speechService,
+            onBackToVocab = { AppNavigator.openMainTab(context, 0) },
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
                 .padding(horizontal = 14.dp, vertical = 12.dp)
-        ) {
+        )
+    }
+
+    if (showLogoutDialog) {
+        ConfirmDialog(
+            title = "Đăng xuất",
+            message = "Bạn có chắc muốn đăng xuất khỏi tài khoản hiện tại?",
+            confirmText = "Đăng xuất",
+            onConfirm = {
+                showLogoutDialog = false
+                AppNavigator.logoutToAuth(context)
+            },
+            onDismiss = { showLogoutDialog = false }
+        )
+    }
+}
+
+@Composable
+fun QuizTabContent(
+    viewModel: QuizViewModel,
+    speechService: SpeechService,
+    onBackToVocab: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val uiState by viewModel.uiState.collectAsState()
+
+    Column(modifier = modifier) {
 
             when {
                 uiState.isLoading -> {
@@ -214,7 +244,7 @@ fun QuizScreen(
                                     .height(42.dp)
                                     .clip(RoundedCornerShape(12.dp))
                                     .background(MauChinh)
-                                    .clickable { AppNavigator.openMainTab(context, 0) }
+                                    .clickable { onBackToVocab() }
                             ) {
                                 Icon(
                                     imageVector = LucideIcons.ArrowLeft,
@@ -433,7 +463,7 @@ fun QuizScreen(
                                             .clip(RoundedCornerShape(12.dp))
                                             .background(MauNen)
                                             .border(1.dp, MauVien, RoundedCornerShape(12.dp))
-                                            .clickable { AppNavigator.openMainTab(context, 0) }
+                                            .clickable { onBackToVocab() }
                                     ) {
                                         Icon(
                                             imageVector = LucideIcons.ArrowLeft,
@@ -683,39 +713,59 @@ fun QuizScreen(
                                 val isCorrect = luaChon == dapAnDung
                                 val isSelected = luaChon == uiState.selectedChoice
 
-                                val cardBg = when {
-                                    !hasAnswered -> MauThe
-                                    isCorrect -> MauXanhLa.copy(alpha = 0.20f)
-                                    isSelected -> MauDo.copy(alpha = 0.20f)
-                                    else -> MauThe.copy(alpha = 0.45f)
-                                }
-                                val cardBorder = when {
-                                    !hasAnswered -> MauVien
-                                    isCorrect -> MauXanhLa
-                                    isSelected -> MauDo
-                                    else -> MauVien.copy(alpha = 0.4f)
-                                }
-                                val badgeBg = when {
-                                    hasAnswered && isCorrect -> MauXanhLa
-                                    hasAnswered && isSelected -> MauDo
-                                    else -> MauNen
-                                }
-                                val badgeBorder = when {
-                                    hasAnswered && isCorrect -> MauXanhLa
-                                    hasAnswered && isSelected -> MauDo
-                                    else -> MauVien
-                                }
+                                val cardBg by animateColorAsState(
+                                    targetValue = when {
+                                        !hasAnswered -> MauThe
+                                        isCorrect -> MauXanhLa.copy(alpha = 0.20f)
+                                        isSelected -> MauDo.copy(alpha = 0.20f)
+                                        else -> MauThe.copy(alpha = 0.45f)
+                                    },
+                                    animationSpec = tween(200),
+                                    label = "quizCardBg_$idx"
+                                )
+                                val cardBorder by animateColorAsState(
+                                    targetValue = when {
+                                        !hasAnswered -> MauVien
+                                        isCorrect -> MauXanhLa
+                                        isSelected -> MauDo
+                                        else -> MauVien.copy(alpha = 0.4f)
+                                    },
+                                    animationSpec = tween(200),
+                                    label = "quizCardBorder_$idx"
+                                )
+                                val badgeBg by animateColorAsState(
+                                    targetValue = when {
+                                        hasAnswered && isCorrect -> MauXanhLa
+                                        hasAnswered && isSelected -> MauDo
+                                        else -> MauNen
+                                    },
+                                    animationSpec = tween(200),
+                                    label = "quizBadgeBg_$idx"
+                                )
+                                val badgeBorder by animateColorAsState(
+                                    targetValue = when {
+                                        hasAnswered && isCorrect -> MauXanhLa
+                                        hasAnswered && isSelected -> MauDo
+                                        else -> MauVien
+                                    },
+                                    animationSpec = tween(200),
+                                    label = "quizBadgeBorder_$idx"
+                                )
                                 val badgeTextColor = when {
                                     hasAnswered && isCorrect -> Color.Black
                                     hasAnswered && isSelected -> Color.White
                                     else -> MauChuPhu
                                 }
-                                val optionTextColor = when {
-                                    !hasAnswered -> Color.White
-                                    isCorrect -> MauXanhLa
-                                    isSelected -> MauHongNhat
-                                    else -> MauChuPhu
-                                }
+                                val optionTextColor by animateColorAsState(
+                                    targetValue = when {
+                                        !hasAnswered -> Color.White
+                                        isCorrect -> MauXanhLa
+                                        isSelected -> MauHongNhat
+                                        else -> MauChuPhu
+                                    },
+                                    animationSpec = tween(200),
+                                    label = "quizOptText_$idx"
+                                )
 
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
@@ -858,17 +908,3 @@ fun QuizScreen(
             }
         }
     }
-
-    if (showLogoutDialog) {
-        ConfirmDialog(
-            title = "Đăng xuất",
-            message = "Bạn có chắc muốn đăng xuất khỏi tài khoản hiện tại?",
-            confirmText = "Đăng xuất",
-            onConfirm = {
-                showLogoutDialog = false
-                AppNavigator.logoutToAuth(context)
-            },
-            onDismiss = { showLogoutDialog = false }
-        )
-    }
-}

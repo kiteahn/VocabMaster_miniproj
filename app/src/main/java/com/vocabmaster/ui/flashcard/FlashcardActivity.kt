@@ -164,13 +164,45 @@ fun FlashcardScreen(
         },
         modifier = Modifier.fillMaxSize()
     ) { paddingValues ->
-        Column(
+        FlashcardTabContent(
+            viewModel = viewModel,
+            speechService = speechService,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 14.dp, vertical = 12.dp)
-        ) {
+        )
+    }
+
+    if (showLogoutDialog) {
+        ConfirmDialog(
+            title = "Đăng xuất",
+            message = "Bạn có chắc muốn đăng xuất khỏi tài khoản hiện tại?",
+            confirmText = "Đăng xuất",
+            onConfirm = {
+                showLogoutDialog = false
+                AppNavigator.logoutToAuth(context)
+            },
+            onDismiss = { showLogoutDialog = false }
+        )
+    }
+}
+
+@Composable
+fun FlashcardTabContent(
+    viewModel: FlashcardViewModel,
+    speechService: SpeechService,
+    modifier: Modifier = Modifier
+) {
+    val uiState by viewModel.uiState.collectAsState()
+    val gocXoay by animateFloatAsState(
+        targetValue = if (uiState.isFlipped) 180f else 0f,
+        animationSpec = tween(durationMillis = 500, easing = FastOutSlowInEasing),
+        label = "latThe3D"
+    )
+
+    Column(modifier = modifier) {
 
             when {
                 uiState.isLoading -> {
@@ -677,17 +709,3 @@ fun FlashcardScreen(
             }
         }
     }
-
-    if (showLogoutDialog) {
-        ConfirmDialog(
-            title = "Đăng xuất",
-            message = "Bạn có chắc muốn đăng xuất khỏi tài khoản hiện tại?",
-            confirmText = "Đăng xuất",
-            onConfirm = {
-                showLogoutDialog = false
-                AppNavigator.logoutToAuth(context)
-            },
-            onDismiss = { showLogoutDialog = false }
-        )
-    }
-}

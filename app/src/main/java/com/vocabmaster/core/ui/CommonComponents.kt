@@ -1,11 +1,18 @@
 package com.vocabmaster.core.ui
 
 import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -49,6 +56,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
@@ -74,6 +82,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.vocabmaster.data.vocab.Word
 import kotlinx.coroutines.delay
+
+val AiStudioEase = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
 
 /**
  * Thanh Header toan man hinh dung chung cho Main, Quiz, Flashcard, Challenge
@@ -447,6 +457,19 @@ fun WordFormDialog(
     var learned by remember(initialWord) { mutableStateOf(initialWord?.learned ?: false) }
     var favorite by remember(initialWord) { mutableStateOf(initialWord?.favorite ?: false) }
 
+    var dialogVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { dialogVisible = true }
+    val dialogAlpha by animateFloatAsState(
+        targetValue = if (dialogVisible) 1f else 0f,
+        animationSpec = tween(200, easing = AiStudioEase),
+        label = "modalAlpha"
+    )
+    val dialogScale by animateFloatAsState(
+        targetValue = if (dialogVisible) 1f else 0.94f,
+        animationSpec = tween(200, easing = AiStudioEase),
+        label = "modalScale"
+    )
+
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -454,7 +477,9 @@ fun WordFormDialog(
         Surface(
             modifier = Modifier
                 .fillMaxWidth(0.92f)
-                .padding(vertical = 12.dp),
+                .padding(vertical = 12.dp)
+                .alpha(dialogAlpha)
+                .scale(dialogScale),
             shape = RoundedCornerShape(20.dp),
             color = MauThe,
             border = BorderStroke(1.dp, MauVien)
@@ -1150,8 +1175,18 @@ private fun BottomNavTab(
 ) {
     val iconScale by animateFloatAsState(
         targetValue = if (selected) 1.1f else 1f,
-        animationSpec = tween(200),
+        animationSpec = tween(200, easing = AiStudioEase),
         label = "navScale_$label"
+    )
+    val tabBg by animateColorAsState(
+        targetValue = if (selected) MauChinh.copy(alpha = 0.15f) else Color.Transparent,
+        animationSpec = tween(200),
+        label = "navBg_$label"
+    )
+    val accentColor by animateColorAsState(
+        targetValue = if (selected) MauChinh else MauChuPhu,
+        animationSpec = tween(200),
+        label = "navTint_$label"
     )
     val badgeText = when {
         badge == null || badge <= 0 -> null
@@ -1166,7 +1201,7 @@ private fun BottomNavTab(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
-                .background(if (selected) MauChinh.copy(alpha = 0.15f) else Color.Transparent)
+                .background(tabBg)
                 .clickable(onClick = onClick)
                 .padding(vertical = 8.dp)
         ) {
@@ -1174,7 +1209,7 @@ private fun BottomNavTab(
                 Icon(
                     imageVector = icon,
                     contentDescription = label,
-                    tint = if (selected) MauChinh else MauChuPhu,
+                    tint = accentColor,
                     modifier = Modifier
                         .size(20.dp)
                         .scale(iconScale)
@@ -1205,21 +1240,70 @@ private fun BottomNavTab(
             Spacer(modifier = Modifier.height(3.dp))
             Text(
                 text = label,
-                color = if (selected) MauChinh else MauChuPhu,
+                color = accentColor,
                 fontSize = 11.sp,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
             )
         }
-        if (selected) {
+        androidx.compose.animation.AnimatedVisibility(
+            visible = selected,
+            enter = fadeIn(tween(200)) + scaleIn(tween(200), initialScale = 0.6f),
+            exit = fadeOut(tween(150)),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .offset(y = (-6).dp)
+        ) {
             Box(
                 modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .offset(y = (-6).dp)
                     .width(24.dp)
                     .height(2.5.dp)
                     .shadow(6.dp, CircleShape, ambientColor = MauChinh, spotColor = MauChinh)
                     .background(MauChinh, CircleShape)
             )
+        }
+    }
+}
+
+/**
+ * In-app Top Floating Toast Notification khop App.tsx (slide tu dinh xuong, bo tron, icon CheckCircle2 xanh).
+ */
+@Composable
+fun InPhoneTopToast(
+    message: String?,
+    modifier: Modifier = Modifier
+) {
+    AnimatedVisibility(
+        visible = message != null,
+        enter = fadeIn(tween(200)) + slideInVertically(tween(220, easing = AiStudioEase)) { -it / 2 },
+        exit = fadeOut(tween(180)) + slideOutVertically(tween(180)) { -it / 2 },
+        modifier = modifier
+    ) {
+        if (message != null) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth(0.90f)
+                    .shadow(16.dp, CircleShape, ambientColor = MauChinh, spotColor = Color.Black)
+                    .background(MauThe.copy(alpha = 0.96f), CircleShape)
+                    .border(1.dp, MauChinh.copy(alpha = 0.60f), CircleShape)
+                    .padding(horizontal = 14.dp, vertical = 9.dp)
+            ) {
+                Icon(
+                    imageVector = LucideIcons.CheckCircle2,
+                    contentDescription = null,
+                    tint = MauXanhLa,
+                    modifier = Modifier.size(15.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = message,
+                    color = Color.White,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }

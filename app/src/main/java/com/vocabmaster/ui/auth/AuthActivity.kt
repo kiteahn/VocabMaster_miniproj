@@ -6,7 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import com.vocabmaster.core.ui.enableDarkEdgeToEdge
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -128,8 +128,10 @@ class AuthActivity : ComponentActivity() {
         }
     }
 
+    @Suppress("DEPRECATION")
     private fun moManHinhChinh() {
         startActivity(Intent(this, MainActivity::class.java))
+        overridePendingTransition(0, 0)
         finish()
     }
 }
@@ -151,15 +153,36 @@ fun ManHinhDangNhap(
         if (uiState.loggedIn) onDangNhapThanhCong()
     }
 
+    val aiEase = remember { CubicBezierEasing(0.16f, 1f, 0.3f, 1f) }
     val heroAlpha by animateFloatAsState(
         targetValue = if (appeared) 1f else 0f,
-        animationSpec = tween(350, easing = FastOutSlowInEasing),
+        animationSpec = tween(350, easing = aiEase),
         label = "authHeroAlpha"
     )
     val heroOffset by animateDpAsState(
         targetValue = if (appeared) 0.dp else (-10).dp,
-        animationSpec = tween(350, easing = FastOutSlowInEasing),
+        animationSpec = tween(350, easing = aiEase),
         label = "authHeroOffset"
+    )
+    val cardAlpha by animateFloatAsState(
+        targetValue = if (appeared) 1f else 0f,
+        animationSpec = tween(350, delayMillis = 50, easing = aiEase),
+        label = "authCardAlpha"
+    )
+    val cardOffset by animateDpAsState(
+        targetValue = if (appeared) 0.dp else 12.dp,
+        animationSpec = tween(350, delayMillis = 50, easing = aiEase),
+        label = "authCardOffset"
+    )
+    val noteAlpha by animateFloatAsState(
+        targetValue = if (appeared) 1f else 0f,
+        animationSpec = tween(350, delayMillis = 100, easing = aiEase),
+        label = "authNoteAlpha"
+    )
+    val noteOffset by animateDpAsState(
+        targetValue = if (appeared) 0.dp else 8.dp,
+        animationSpec = tween(350, delayMillis = 100, easing = aiEase),
+        label = "authNoteOffset"
     )
 
     Box(
@@ -287,11 +310,13 @@ fun ManHinhDangNhap(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // Main Auth Card
+            // Main Auth Card (opacity 0->1, y 12->0, delay 50ms)
             Surface(
                 modifier = Modifier
                     .widthIn(max = 420.dp)
-                    .fillMaxWidth(),
+                    .fillMaxWidth()
+                    .alpha(cardAlpha)
+                    .offset(y = cardOffset),
                 shape = RoundedCornerShape(24.dp),
                 color = MauThe.copy(alpha = 0.95f),
                 border = BorderStroke(1.dp, MauVien)
@@ -376,8 +401,8 @@ fun ManHinhDangNhap(
                     // Tên hiển thị (Register only, animated expand)
                     AnimatedVisibility(
                         visible = !isLogin,
-                        enter = fadeIn(tween(220)) + expandVertically(tween(220)),
-                        exit = fadeOut(tween(180)) + shrinkVertically(tween(180))
+                        enter = fadeIn(tween(220, easing = aiEase)) + expandVertically(tween(220, easing = aiEase)),
+                        exit = fadeOut(tween(220, easing = aiEase)) + shrinkVertically(tween(220, easing = aiEase))
                     ) {
                         Column {
                             Spacer(modifier = Modifier.height(12.dp))
@@ -424,8 +449,8 @@ fun ManHinhDangNhap(
                     // Nhập lại mật khẩu (Register only)
                     AnimatedVisibility(
                         visible = !isLogin,
-                        enter = fadeIn(tween(220)) + expandVertically(tween(220)),
-                        exit = fadeOut(tween(180)) + shrinkVertically(tween(180))
+                        enter = fadeIn(tween(220, easing = aiEase)) + expandVertically(tween(220, easing = aiEase)),
+                        exit = fadeOut(tween(220, easing = aiEase)) + shrinkVertically(tween(220, easing = aiEase))
                     ) {
                         Column {
                             Spacer(modifier = Modifier.height(12.dp))
@@ -576,12 +601,14 @@ fun ManHinhDangNhap(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Bottom Offline Room Database Security Note Card
+            // Bottom Offline Room Database Security Note Card (opacity 0->1, y 8->0, delay 100ms)
             Row(
                 verticalAlignment = Alignment.Top,
                 modifier = Modifier
                     .widthIn(max = 420.dp)
                     .fillMaxWidth()
+                    .alpha(noteAlpha)
+                    .offset(y = noteOffset)
                     .background(MauThe.copy(alpha = 0.75f), RoundedCornerShape(16.dp))
                     .border(1.dp, MauVien.copy(alpha = 0.9f), RoundedCornerShape(16.dp))
                     .padding(horizontal = 14.dp, vertical = 12.dp)
@@ -667,7 +694,7 @@ private fun SlidingAuthTabs(
         val tabWidth = maxWidth / 2
         val indicatorOffset by animateDpAsState(
             targetValue = if (isLogin) 0.dp else tabWidth,
-            animationSpec = spring(stiffness = 420f, dampingRatio = 0.85f),
+            animationSpec = spring(stiffness = 420f, dampingRatio = 0.78f),
             label = "authTabIndicator"
         )
 

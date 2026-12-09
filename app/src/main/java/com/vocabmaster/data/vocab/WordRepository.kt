@@ -2,6 +2,8 @@ package com.vocabmaster.data.vocab
 
 import com.vocabmaster.core.base.BaseCrudRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * Repository quan ly Kho tu vung, ke thua BaseCrudRepository<Word, WordDao>.
@@ -12,6 +14,7 @@ class WordRepository(
 
     val stats: Flow<WordStats> = dao.observeStats()
     val levelStats: Flow<List<LevelStat>> = dao.observeLevelStats()
+    private val seedMutex = Mutex()
 
     suspend fun getPage(query: WordQuery, limit: Int, offset: Int): PageResult<Word> {
         val keyword = query.keyword.trim()
@@ -48,7 +51,7 @@ class WordRepository(
 
     suspend fun deleteAllWords() = dao.deleteAll()
 
-    suspend fun seedIfEmpty() {
+    suspend fun seedIfEmpty() = seedMutex.withLock {
         if (dao.countWords() == 0) {
             runInTransaction { dao.insertAll(danhSachTuMau()) }
         }

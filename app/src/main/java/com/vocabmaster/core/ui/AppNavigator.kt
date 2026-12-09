@@ -57,6 +57,7 @@ object AppNavigator {
         context.startActivity(Intent(context, ChallengeActivity::class.java))
     }
 
+    @Suppress("DEPRECATION")
     fun logoutToAuth(context: Context) {
         AppContainer.sessionStore(context).clear()
         val intent = Intent(context, AuthActivity::class.java).apply {
@@ -64,6 +65,7 @@ object AppNavigator {
         }
         context.startActivity(intent)
         if (context is Activity) {
+            context.overridePendingTransition(0, 0)
             context.finish()
         }
     }

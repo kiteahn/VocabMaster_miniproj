@@ -70,6 +70,7 @@ class QuizViewModel(
     fun startNewQuiz() {
         _uiState.update { QuizUiState(isLoading = true) }
         safeLaunch(errorPrefix = "Không tải được bài kiểm tra") {
+            wordRepository.seedIfEmpty()
             allWordsCache = wordRepository.getAllWordsOnce()
             val selected = allWordsCache.shuffled().take(questionCount)
             if (selected.isEmpty()) {
