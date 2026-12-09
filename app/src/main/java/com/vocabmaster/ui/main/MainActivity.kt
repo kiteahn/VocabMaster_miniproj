@@ -61,6 +61,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -258,27 +259,6 @@ fun VocabApp(
                 onSelectProgress = { tabDangChon = 3 }
             )
         },
-        floatingActionButton = {
-            if (tabDangChon == 0) {
-                Box(
-                    modifier = Modifier
-                        .size(54.dp)
-                        .shadow(14.dp, CircleShape, ambientColor = MauChinh, spotColor = MauChinh)
-                        .clip(CircleShape)
-                        .background(Brush.linearGradient(listOf(MauTimDam, MauChinh)))
-                        .border(1.dp, MauChinhNhat.copy(alpha = 0.45f), CircleShape)
-                        .clickable { showAddDialog = true },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = LucideIcons.Plus,
-                        contentDescription = "Thêm từ mới",
-                        tint = Color.White,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-            }
-        },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
     ) { paddingValues ->
         if (tabDangChon == 3) {
@@ -308,12 +288,16 @@ fun VocabApp(
                 label = "mainVocabProgress"
             )
 
-            Column(
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues)
-                    .padding(horizontal = 14.dp)
             ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 14.dp)
+                ) {
                 Spacer(modifier = Modifier.height(12.dp))
 
                 // Progress Banner Card (matches WordListTab.tsx & 01_tu_vung.png)
@@ -736,6 +720,39 @@ fun VocabApp(
                             }
                         }
                     }
+                }
+                }
+
+                // Floating Action Button "+" (48.dp, bottom-right, to-tr gradient matching WordListTab.tsx)
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 14.dp, bottom = 10.dp)
+                        .size(48.dp)
+                        .shadow(
+                            elevation = 12.dp,
+                            shape = CircleShape,
+                            ambientColor = MauTimDam,
+                            spotColor = MauTimDam
+                        )
+                        .clip(CircleShape)
+                        .background(
+                            Brush.linearGradient(
+                                colors = listOf(MauTimDam, MauChinh),
+                                start = Offset(0f, 130f),
+                                end = Offset(130f, 0f)
+                            )
+                        )
+                        .border(1.dp, Color(0xFFA5B4FC).copy(alpha = 0.40f), CircleShape)
+                        .clickable { showAddDialog = true },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = LucideIcons.Plus,
+                        contentDescription = "Thêm từ mới",
+                        tint = Color.White,
+                        modifier = Modifier.size(24.dp)
+                    )
                 }
             }
         }

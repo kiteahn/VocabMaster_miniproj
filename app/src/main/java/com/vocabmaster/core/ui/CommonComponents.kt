@@ -15,8 +15,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -56,6 +58,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -1150,27 +1153,21 @@ private fun BottomNavTab(
         animationSpec = tween(200),
         label = "navScale_$label"
     )
+    val badgeText = when {
+        badge == null || badge <= 0 -> null
+        badge > 99 -> "99+"
+        else -> "$badge"
+    }
 
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(if (selected) MauChinh.copy(alpha = 0.15f) else Color.Transparent)
-            .clickable(onClick = onClick)
-    ) {
-        if (selected) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .width(24.dp)
-                    .height(2.5.dp)
-                    .background(MauChinh, CircleShape)
-            )
-        }
+    Box(modifier = modifier) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
             modifier = Modifier
                 .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(if (selected) MauChinh.copy(alpha = 0.15f) else Color.Transparent)
+                .clickable(onClick = onClick)
                 .padding(vertical = 8.dp)
         ) {
             Box(contentAlignment = Alignment.TopEnd) {
@@ -1182,19 +1179,25 @@ private fun BottomNavTab(
                         .size(20.dp)
                         .scale(iconScale)
                 )
-                if (badge != null) {
+                if (badgeText != null) {
                     Box(
                         modifier = Modifier
-                            .offset(x = 12.dp, y = (-6).dp)
+                            .offset(x = 11.dp, y = (-5).dp)
+                            .defaultMinSize(minWidth = 16.dp)
+                            .heightIn(min = 15.dp)
                             .background(MauChinh, CircleShape)
-                            .padding(horizontal = 5.dp, vertical = 1.dp),
+                            .padding(horizontal = 4.dp, vertical = 1.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "$badge",
+                            text = badgeText,
                             color = Color.White,
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold
+                            style = TextStyle(
+                                fontSize = 9.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                lineHeight = 11.sp,
+                                platformStyle = PlatformTextStyle(includeFontPadding = false)
+                            )
                         )
                     }
                 }
@@ -1205,6 +1208,17 @@ private fun BottomNavTab(
                 color = if (selected) MauChinh else MauChuPhu,
                 fontSize = 11.sp,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+            )
+        }
+        if (selected) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .offset(y = (-6).dp)
+                    .width(24.dp)
+                    .height(2.5.dp)
+                    .shadow(6.dp, CircleShape, ambientColor = MauChinh, spotColor = MauChinh)
+                    .background(MauChinh, CircleShape)
             )
         }
     }
