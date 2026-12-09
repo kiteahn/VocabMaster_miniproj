@@ -4,7 +4,7 @@ import android.app.Activity
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
+import com.vocabmaster.core.ui.enableDarkEdgeToEdge
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -24,13 +24,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -39,7 +40,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,7 +60,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vocabmaster.AppContainer
 import com.vocabmaster.core.base.ViewModelFactory
 import com.vocabmaster.core.speech.SpeechService
-import com.vocabmaster.core.ui.DauTrang
+import com.vocabmaster.core.ui.AppNavigator
+import com.vocabmaster.core.ui.ConfirmDialog
 import com.vocabmaster.core.ui.LucideIcons
 import com.vocabmaster.core.ui.MauChinh
 import com.vocabmaster.core.ui.MauChuPhu
@@ -71,8 +75,11 @@ import com.vocabmaster.core.ui.MauVang
 import com.vocabmaster.core.ui.MauVien
 import com.vocabmaster.core.ui.MauXanhDuong
 import com.vocabmaster.core.ui.MauXanhLa
+import com.vocabmaster.core.ui.StyledBottomNav
+import com.vocabmaster.core.ui.VocabHeaderBar
 import com.vocabmaster.core.ui.VocabTheme
 import com.vocabmaster.core.ui.inferPartOfSpeech
+import com.vocabmaster.data.vocab.WordStats
 
 class FlashcardActivity : ComponentActivity() {
 
@@ -80,7 +87,7 @@ class FlashcardActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableDarkEdgeToEdge()
 
         speechService = AppContainer.speechService(this)
         val userId = AppContainer.sessionStore(this).userId().coerceAtLeast(1L)
@@ -114,6 +121,12 @@ fun FlashcardScreen(
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+    val sessionStore = remember { AppContainer.sessionStore(context) }
+    val userId = remember { sessionStore.userId().coerceAtLeast(1L) }
+    val tenNguoiDung = remember { sessionStore.displayName().ifBlank { "bạn" } }
+    val wordStats by remember { AppContainer.wordRepository(context).stats }.collectAsState(initial = WordStats())
+    val challengePoints by remember { AppContainer.challengeRepository(context).observeTotalPoints(userId) }.collectAsState(initial = 0)
+    var showLogoutDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.messages.collect { message ->
@@ -130,16 +143,34 @@ fun FlashcardScreen(
     Scaffold(
         containerColor = MauNen,
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        topBar = {
+            VocabHeaderBar(
+                subtitle = "Xin chào, $tenNguoiDung",
+                streakCount = wordStats.learned,
+                xpPoints = challengePoints,
+                onStatsClick = { AppNavigator.openChallenges(context) },
+                onLogoutClick = { showLogoutDialog = true }
+            )
+        },
+        bottomBar = {
+            StyledBottomNav(
+                activeTab = 2,
+                wordCount = wordStats.total,
+                onSelectVocab = { AppNavigator.openMainTab(context, 0) },
+                onSelectQuiz = { AppNavigator.openQuiz(context, finishCurrent = true) },
+                onSelectFlashcard = {},
+                onSelectProgress = { AppNavigator.openMainTab(context, 3) }
+            )
+        },
         modifier = Modifier.fillMaxSize()
     ) { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .padding(16.dp)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 14.dp, vertical = 12.dp)
         ) {
-            DauTrang()
-            Spacer(modifier = Modifier.height(14.dp))
 
             when {
                 uiState.isLoading -> {
@@ -644,23 +675,19 @@ fun FlashcardScreen(
                     }
                 }
             }
-
-            Spacer(modifier = Modifier.weight(1f))
-            OutlinedButton(
-                onClick = { (context as Activity).finish() },
-                border = BorderStroke(1.dp, MauVien),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Icon(
-                    imageVector = LucideIcons.ArrowLeft,
-                    contentDescription = null,
-                    tint = MauChuPhu,
-                    modifier = Modifier.size(15.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("Quay lại", color = Color.White)
-            }
         }
+    }
+
+    if (showLogoutDialog) {
+        ConfirmDialog(
+            title = "Đăng xuất",
+            message = "Bạn có chắc muốn đăng xuất khỏi tài khoản hiện tại?",
+            confirmText = "Đăng xuất",
+            onConfirm = {
+                showLogoutDialog = false
+                AppNavigator.logoutToAuth(context)
+            },
+            onDismiss = { showLogoutDialog = false }
+        )
     }
 }

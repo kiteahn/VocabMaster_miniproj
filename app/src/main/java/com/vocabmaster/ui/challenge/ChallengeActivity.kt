@@ -4,7 +4,7 @@ import android.app.Activity
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
+import com.vocabmaster.core.ui.enableDarkEdgeToEdge
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -61,9 +61,11 @@ import com.vocabmaster.core.ui.MauVien
 import com.vocabmaster.core.ui.MauXanhDuong
 import com.vocabmaster.core.ui.MauXanhLa
 import com.vocabmaster.core.ui.TheThongKe
+import com.vocabmaster.core.ui.VocabHeaderBar
 import com.vocabmaster.core.ui.VocabTheme
 import com.vocabmaster.data.challenge.Challenge
 import com.vocabmaster.data.quiz.QuizResult
+import com.vocabmaster.data.vocab.WordStats
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -71,7 +73,7 @@ import java.time.format.DateTimeFormatter
 class ChallengeActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableDarkEdgeToEdge()
 
         val userId = AppContainer.sessionStore(this).userId().coerceAtLeast(1L)
         val factory = ViewModelFactory {
@@ -100,6 +102,10 @@ fun ChallengeScreen(viewModel: ChallengeViewModel) {
     val quizStats by viewModel.quizStats.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
 
+    val sessionStore = remember { AppContainer.sessionStore(context) }
+    val tenNguoiDung = remember { sessionStore.displayName().ifBlank { "bạn" } }
+    val wordStats by remember { AppContainer.wordRepository(context).stats }.collectAsState(initial = WordStats())
+
     LaunchedEffect(Unit) {
         viewModel.messages.collect { message ->
             snackbarHostState.showSnackbar(message)
@@ -109,16 +115,21 @@ fun ChallengeScreen(viewModel: ChallengeViewModel) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        topBar = {
+            VocabHeaderBar(
+                subtitle = "Xin chào, $tenNguoiDung",
+                streakCount = wordStats.learned,
+                xpPoints = totalPoints
+            )
+        },
         modifier = Modifier.fillMaxSize()
     ) { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .padding(16.dp)
+                .padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
-            DauTrang()
-            Spacer(modifier = Modifier.height(14.dp))
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {

@@ -170,10 +170,25 @@ object LucideIcons {
     val Flame: ImageVector by lazy {
         strokeIcon("Flame") {
             strokePath(fill = StrokeBrush) {
-                moveTo(8.5f, 14.5f); curveTo(7.17f, 13.6f, 7f, 11.7f, 7f, 10.5f)
-                curveTo(7f, 7.5f, 10.5f, 4f, 12f, 2f); curveTo(14.5f, 5f, 18f, 8.2f, 18f, 12.5f)
-                curveTo(18f, 16.6f, 15.3f, 20f, 11.8f, 20f); curveTo(8.5f, 20f, 6f, 17.5f, 6f, 14f)
-                curveTo(6f, 12.5f, 6.8f, 11f, 7.5f, 10.2f)
+                // Classic Lucide flame silhouette using cubic curves
+                moveTo(12f, 2f)
+                curveTo(14.5f, 5.2f, 18.8f, 8.1f, 18.8f, 13.2f)
+                curveTo(18.8f, 17.6f, 15.8f, 21f, 12f, 21f)
+                curveTo(8.2f, 21f, 5.2f, 17.6f, 5.2f, 13.2f)
+                curveTo(5.2f, 10.7f, 6.4f, 8.6f, 7.8f, 7.2f)
+                curveTo(7.5f, 9.2f, 8.4f, 10.8f, 9.6f, 11.4f)
+                curveTo(9.2f, 8.6f, 10.3f, 4.9f, 12f, 2f)
+                close()
+            }
+        }
+    }
+
+    val MoreVertical: ImageVector by lazy {
+        strokeIcon("MoreVertical") {
+            strokePath(fill = StrokeBrush) {
+                moveTo(12f, 5.5f); curveTo(12.55f, 5.5f, 13f, 5.05f, 13f, 4.5f); curveTo(13f, 3.95f, 12.55f, 3.5f, 12f, 3.5f); curveTo(11.45f, 3.5f, 11f, 3.95f, 11f, 4.5f); curveTo(11f, 5.05f, 11.45f, 5.5f, 12f, 5.5f); close()
+                moveTo(12f, 13f); curveTo(12.55f, 13f, 13f, 12.55f, 13f, 12f); curveTo(13f, 11.45f, 12.55f, 11f, 12f, 11f); curveTo(11.45f, 11f, 11f, 11.45f, 11f, 12f); curveTo(11f, 12.55f, 11.45f, 13f, 12f, 13f); close()
+                moveTo(12f, 20.5f); curveTo(12.55f, 20.5f, 13f, 20.05f, 13f, 19.5f); curveTo(13f, 18.95f, 12.55f, 18.5f, 12f, 18.5f); curveTo(11.45f, 18.5f, 11f, 18.95f, 11f, 19.5f); curveTo(11f, 20.05f, 11.45f, 20.5f, 12f, 20.5f); close()
             }
         }
     }

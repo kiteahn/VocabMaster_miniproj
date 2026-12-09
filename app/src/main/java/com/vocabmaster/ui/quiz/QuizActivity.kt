@@ -4,7 +4,7 @@ import android.app.Activity
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
+import com.vocabmaster.core.ui.enableDarkEdgeToEdge
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -67,7 +67,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vocabmaster.AppContainer
 import com.vocabmaster.core.base.ViewModelFactory
 import com.vocabmaster.core.speech.SpeechService
-import com.vocabmaster.core.ui.DauTrang
+import com.vocabmaster.core.ui.AppNavigator
+import com.vocabmaster.core.ui.ConfirmDialog
 import com.vocabmaster.core.ui.LucideIcons
 import com.vocabmaster.core.ui.MauChinh
 import com.vocabmaster.core.ui.MauChuPhu
@@ -81,8 +82,11 @@ import com.vocabmaster.core.ui.MauVang
 import com.vocabmaster.core.ui.MauVien
 import com.vocabmaster.core.ui.MauXanhDuong
 import com.vocabmaster.core.ui.MauXanhLa
+import com.vocabmaster.core.ui.StyledBottomNav
+import com.vocabmaster.core.ui.VocabHeaderBar
 import com.vocabmaster.core.ui.VocabTheme
 import com.vocabmaster.data.quiz.QuizLogic
+import com.vocabmaster.data.vocab.WordStats
 
 class QuizActivity : ComponentActivity() {
 
@@ -90,7 +94,7 @@ class QuizActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableDarkEdgeToEdge()
 
         speechService = AppContainer.speechService(this)
         val soCauHoi = intent.getIntExtra("SO_CAU_HOI", 5)
@@ -127,19 +131,42 @@ fun QuizScreen(
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
+    val sessionStore = remember { AppContainer.sessionStore(context) }
+    val userId = remember { sessionStore.userId().coerceAtLeast(1L) }
+    val tenNguoiDung = remember { sessionStore.displayName().ifBlank { "bạn" } }
+    val wordStats by remember { AppContainer.wordRepository(context).stats }.collectAsState(initial = WordStats())
+    val challengePoints by remember { AppContainer.challengeRepository(context).observeTotalPoints(userId) }.collectAsState(initial = 0)
+    var showLogoutDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = MauNen,
+        topBar = {
+            VocabHeaderBar(
+                subtitle = "Xin chào, $tenNguoiDung",
+                streakCount = wordStats.learned,
+                xpPoints = challengePoints,
+                onStatsClick = { AppNavigator.openChallenges(context) },
+                onLogoutClick = { showLogoutDialog = true }
+            )
+        },
+        bottomBar = {
+            StyledBottomNav(
+                activeTab = 1,
+                wordCount = wordStats.total,
+                onSelectVocab = { AppNavigator.openMainTab(context, 0) },
+                onSelectQuiz = {},
+                onSelectFlashcard = { AppNavigator.openFlashcard(context, finishCurrent = true) },
+                onSelectProgress = { AppNavigator.openMainTab(context, 3) }
+            )
+        },
         modifier = Modifier.fillMaxSize()
     ) { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .padding(16.dp)
+                .padding(horizontal = 14.dp, vertical = 12.dp)
         ) {
-            DauTrang()
-            Spacer(modifier = Modifier.height(14.dp))
 
             when {
                 uiState.isLoading -> {
@@ -187,7 +214,7 @@ fun QuizScreen(
                                     .height(42.dp)
                                     .clip(RoundedCornerShape(12.dp))
                                     .background(MauChinh)
-                                    .clickable { (context as Activity).finish() }
+                                    .clickable { AppNavigator.openMainTab(context, 0) }
                             ) {
                                 Icon(
                                     imageVector = LucideIcons.ArrowLeft,
@@ -406,7 +433,7 @@ fun QuizScreen(
                                             .clip(RoundedCornerShape(12.dp))
                                             .background(MauNen)
                                             .border(1.dp, MauVien, RoundedCornerShape(12.dp))
-                                            .clickable { (context as Activity).finish() }
+                                            .clickable { AppNavigator.openMainTab(context, 0) }
                                     ) {
                                         Icon(
                                             imageVector = LucideIcons.ArrowLeft,
@@ -416,6 +443,91 @@ fun QuizScreen(
                                         )
                                         Spacer(modifier = Modifier.width(6.dp))
                                         Text("Quay lại", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    }
+                                }
+                            }
+                        }
+
+                        if (uiState.answerHistory.isNotEmpty()) {
+                            Text(
+                                text = "Chi tiết các câu hỏi:",
+                                color = MauChuPhu,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(top = 4.dp)
+                            )
+                            uiState.answerHistory.forEach { item ->
+                                Column(
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .background(MauThe, RoundedCornerShape(14.dp))
+                                        .border(
+                                            width = 1.dp,
+                                            color = if (item.isCorrect) MauXanhLa.copy(alpha = 0.28f) else MauDo.copy(alpha = 0.28f),
+                                            shape = RoundedCornerShape(14.dp)
+                                        )
+                                        .padding(12.dp)
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text(
+                                            text = item.questionText,
+                                            color = Color.White,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 13.sp,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        Box(
+                                            modifier = Modifier
+                                                .background(
+                                                    if (item.isCorrect) MauXanhLa.copy(alpha = 0.16f) else MauDo.copy(alpha = 0.16f),
+                                                    RoundedCornerShape(50)
+                                                )
+                                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                                        ) {
+                                            Text(
+                                                text = if (item.isCorrect) "Đúng" else "Sai",
+                                                color = if (item.isCorrect) MauXanhLa else MauHongNhat,
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+                                    }
+                                    Text(
+                                        text = buildAnnotatedString {
+                                            append("Bạn chọn: ")
+                                            withStyle(
+                                                SpanStyle(
+                                                    color = if (item.isCorrect) MauXanhLa else MauHongNhat,
+                                                    fontWeight = FontWeight.SemiBold
+                                                )
+                                            ) {
+                                                append(item.selected)
+                                            }
+                                        },
+                                        color = MauChuPhu,
+                                        fontSize = 12.sp
+                                    )
+                                    if (!item.isCorrect) {
+                                        Text(
+                                            text = buildAnnotatedString {
+                                                append("Đáp án đúng: ")
+                                                withStyle(
+                                                    SpanStyle(
+                                                        color = MauXanhLa,
+                                                        fontWeight = FontWeight.Bold
+                                                    )
+                                                ) {
+                                                    append(item.correctAnswer)
+                                                }
+                                            },
+                                            color = MauChuPhu,
+                                            fontSize = 12.sp
+                                        )
                                     }
                                 }
                             }
@@ -742,25 +854,21 @@ fun QuizScreen(
                             }
                         }
                     }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-                    OutlinedButton(
-                        onClick = { (context as Activity).finish() },
-                        border = BorderStroke(1.dp, MauVien),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(
-                            imageVector = LucideIcons.ArrowLeft,
-                            contentDescription = null,
-                            tint = MauChuPhu,
-                            modifier = Modifier.size(15.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Quay lại", color = Color.White)
-                    }
                 }
             }
         }
+    }
+
+    if (showLogoutDialog) {
+        ConfirmDialog(
+            title = "Đăng xuất",
+            message = "Bạn có chắc muốn đăng xuất khỏi tài khoản hiện tại?",
+            confirmText = "Đăng xuất",
+            onConfirm = {
+                showLogoutDialog = false
+                AppNavigator.logoutToAuth(context)
+            },
+            onDismiss = { showLogoutDialog = false }
+        )
     }
 }

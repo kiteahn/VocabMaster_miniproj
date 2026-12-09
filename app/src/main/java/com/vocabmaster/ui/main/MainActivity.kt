@@ -5,7 +5,7 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
+import com.vocabmaster.core.ui.enableDarkEdgeToEdge
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -22,8 +22,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -38,10 +36,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -50,12 +46,11 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -64,13 +59,11 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -84,7 +77,6 @@ import com.vocabmaster.core.speech.SpeechService
 import com.vocabmaster.core.ui.AppNavigator
 import com.vocabmaster.core.ui.ChipLoc
 import com.vocabmaster.core.ui.ConfirmDialog
-import com.vocabmaster.core.ui.DauTrang
 import com.vocabmaster.core.ui.LucideIcons
 import com.vocabmaster.core.ui.MauChinh
 import com.vocabmaster.core.ui.MauChinhNhat
@@ -100,6 +92,8 @@ import com.vocabmaster.core.ui.MauVien
 import com.vocabmaster.core.ui.MauXanhDuong
 import com.vocabmaster.core.ui.MauXanhLa
 import com.vocabmaster.core.ui.OThongKeNho
+import com.vocabmaster.core.ui.StyledBottomNav
+import com.vocabmaster.core.ui.VocabHeaderBar
 import com.vocabmaster.core.ui.VocabTheme
 import com.vocabmaster.core.ui.WordFormDialog
 import com.vocabmaster.core.ui.WordItem
@@ -115,10 +109,11 @@ private const val PREFETCH_DISTANCE = 5
 class MainActivity : ComponentActivity() {
 
     private lateinit var speechService: SpeechService
+    private val requestedTab = mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableDarkEdgeToEdge()
 
         val session = AppContainer.sessionStore(this)
         if (!session.isLoggedIn()) {
@@ -126,6 +121,7 @@ class MainActivity : ComponentActivity() {
             return
         }
 
+        requestedTab.intValue = intent.getIntExtra(AppNavigator.EXTRA_START_TAB, 0)
         speechService = AppContainer.speechService(this)
         val tenNguoiDung = session.displayName().ifBlank { "bạn" }
         val userId = session.userId().coerceAtLeast(1L)
@@ -148,10 +144,17 @@ class MainActivity : ComponentActivity() {
                     speechService = speechService,
                     tenNguoiDung = tenNguoiDung,
                     username = accountHandle,
+                    requestedTab = requestedTab.intValue,
                     onDangXuat = { dangXuat() }
                 )
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        requestedTab.intValue = intent.getIntExtra(AppNavigator.EXTRA_START_TAB, 0)
     }
 
     override fun onStop() {
@@ -174,13 +177,13 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VocabApp(
     viewModel: VocabViewModel,
     speechService: SpeechService,
     tenNguoiDung: String,
     username: String,
+    requestedTab: Int = 0,
     onDangXuat: () -> Unit
 ) {
     val context = LocalContext.current
@@ -192,7 +195,7 @@ fun VocabApp(
     val challenges by viewModel.challenges.collectAsState()
     val challengePoints by viewModel.challengePoints.collectAsState()
 
-    var tabDangChon by remember { mutableStateOf(0) }
+    var tabDangChon by remember { mutableIntStateOf(requestedTab) }
     val trangThaiDanhSach = rememberLazyListState()
     var menuExpanded by remember { mutableStateOf(false) }
     var showAddDialog by remember { mutableStateOf(false) }
@@ -206,6 +209,10 @@ fun VocabApp(
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+
+    LaunchedEffect(requestedTab) {
+        tabDangChon = requestedTab
+    }
 
     LaunchedEffect(query) {
         trangThaiDanhSach.scrollToItem(0)
@@ -233,120 +240,13 @@ fun VocabApp(
     Scaffold(
         containerColor = MauNen,
         topBar = {
-            Column {
-                TopAppBar(
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MauThe.copy(alpha = 0.95f)
-                    ),
-                    title = {
-                        DauTrang(
-                            subtitle = "Xin chào, $tenNguoiDung",
-                            streakCount = stats.learned,
-                            xpPoints = challengePoints,
-                            onStatsClick = { AppNavigator.openChallenges(context) },
-                            onLogoutClick = { showLogoutDialog = true }
-                        )
-                    },
-                    actions = {
-                        Box {
-                            IconButton(
-                                onClick = { menuExpanded = true },
-                                modifier = Modifier.size(34.dp)
-                            ) {
-                                Text(
-                                    text = "⋮",
-                                    fontSize = 20.sp,
-                                    color = MauChuPhu,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                            DropdownMenu(
-                                expanded = menuExpanded,
-                                onDismissRequest = { menuExpanded = false },
-                                containerColor = MauThe
-                            ) {
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            text = "Xin chào, $tenNguoiDung",
-                                            color = MauChuPhu,
-                                            fontSize = 12.sp
-                                        )
-                                    },
-                                    onClick = {},
-                                    enabled = false
-                                )
-                                HorizontalDivider(color = MauVien.copy(alpha = 0.6f))
-                                DropdownMenuItem(
-                                    text = { Text("Thêm từ mới", color = Color.White) },
-                                    onClick = {
-                                        menuExpanded = false
-                                        showAddDialog = true
-                                    }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("Làm bài kiểm tra", color = Color.White) },
-                                    onClick = {
-                                        menuExpanded = false
-                                        AppNavigator.openQuiz(context)
-                                    }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("Ôn tập Flashcard", color = Color.White) },
-                                    onClick = {
-                                        menuExpanded = false
-                                        AppNavigator.openFlashcard(context)
-                                    }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("Thử thách & Lịch sử", color = Color.White) },
-                                    onClick = {
-                                        menuExpanded = false
-                                        AppNavigator.openChallenges(context)
-                                    }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("Sắp xếp A-Z", color = Color.White) },
-                                    onClick = {
-                                        menuExpanded = false
-                                        viewModel.onSortChange(WordSort.A_TO_Z)
-                                    }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("Sắp xếp Z-A", color = Color.White) },
-                                    onClick = {
-                                        menuExpanded = false
-                                        viewModel.onSortChange(WordSort.Z_TO_A)
-                                    }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("Xóa tất cả", color = Color.White) },
-                                    onClick = {
-                                        menuExpanded = false
-                                        showDeleteAllDialog = true
-                                    }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("Giới thiệu", color = Color.White) },
-                                    onClick = {
-                                        menuExpanded = false
-                                        showAboutDialog = true
-                                    }
-                                )
-                                HorizontalDivider(color = MauVien.copy(alpha = 0.6f))
-                                DropdownMenuItem(
-                                    text = { Text("Đăng xuất", color = MauDo) },
-                                    onClick = {
-                                        menuExpanded = false
-                                        showLogoutDialog = true
-                                    }
-                                )
-                            }
-                        }
-                    }
-                )
-                HorizontalDivider(color = MauVien)
-            }
+            VocabHeaderBar(
+                subtitle = "Xin chào, $tenNguoiDung",
+                streakCount = stats.learned,
+                xpPoints = challengePoints,
+                onStatsClick = { AppNavigator.openChallenges(context) },
+                onLogoutClick = { showLogoutDialog = true }
+            )
         },
         bottomBar = {
             StyledBottomNav(
@@ -523,58 +423,131 @@ fun VocabApp(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // Modern Search Box (WordListTab.tsx style)
+                // Modern Search Box (WordListTab.tsx style) + compact options menu button
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(42.dp)
-                        .background(MauThe, RoundedCornerShape(12.dp))
-                        .border(
-                            width = if (searchFocused) 1.5.dp else 1.dp,
-                            color = if (searchFocused) MauChinh else MauVien,
-                            shape = RoundedCornerShape(12.dp)
-                        )
-                        .padding(horizontal = 12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Icon(
-                        imageVector = LucideIcons.Search,
-                        contentDescription = null,
-                        tint = MauChuPhu,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Box(
-                        modifier = Modifier.weight(1f),
-                        contentAlignment = Alignment.CenterStart
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(42.dp)
+                            .background(MauThe, RoundedCornerShape(12.dp))
+                            .border(
+                                width = if (searchFocused) 1.5.dp else 1.dp,
+                                color = if (searchFocused) MauChinh else MauVien,
+                                shape = RoundedCornerShape(12.dp)
+                            )
+                            .padding(horizontal = 12.dp)
                     ) {
-                        if (query.keyword.isEmpty()) {
-                            Text(
-                                text = "Tìm kiếm từ...",
-                                color = MauChuPhu.copy(alpha = 0.6f),
-                                fontSize = 12.sp
+                        Icon(
+                            imageVector = LucideIcons.Search,
+                            contentDescription = null,
+                            tint = MauChuPhu,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Box(
+                            modifier = Modifier.weight(1f),
+                            contentAlignment = Alignment.CenterStart
+                        ) {
+                            if (query.keyword.isEmpty()) {
+                                Text(
+                                    text = "Tìm kiếm từ...",
+                                    color = MauChuPhu.copy(alpha = 0.6f),
+                                    fontSize = 12.sp
+                                )
+                            }
+                            BasicTextField(
+                                value = query.keyword,
+                                onValueChange = viewModel::onKeywordChange,
+                                singleLine = true,
+                                textStyle = TextStyle(color = Color.White, fontSize = 13.sp),
+                                cursorBrush = SolidColor(MauChinh),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .onFocusChanged { searchFocused = it.isFocused }
                             )
                         }
-                        BasicTextField(
-                            value = query.keyword,
-                            onValueChange = viewModel::onKeywordChange,
-                            singleLine = true,
-                            textStyle = TextStyle(color = Color.White, fontSize = 13.sp),
-                            cursorBrush = SolidColor(MauChinh),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .onFocusChanged { searchFocused = it.isFocused }
-                        )
+                        if (query.keyword.isNotEmpty()) {
+                            Icon(
+                                imageVector = LucideIcons.XClose,
+                                contentDescription = "Xóa nội dung tìm kiếm",
+                                tint = MauChuPhu,
+                                modifier = Modifier
+                                    .size(16.dp)
+                                    .clickable { viewModel.onKeywordChange("") }
+                            )
+                        }
                     }
-                    if (query.keyword.isNotEmpty()) {
-                        Icon(
-                            imageVector = LucideIcons.XClose,
-                            contentDescription = "Xóa nội dung tìm kiếm",
-                            tint = MauChuPhu,
+
+                    Box {
+                        Box(
                             modifier = Modifier
-                                .size(16.dp)
-                                .clickable { viewModel.onKeywordChange("") }
-                        )
+                                .size(42.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(MauThe)
+                                .border(1.dp, MauVien, RoundedCornerShape(12.dp))
+                                .clickable { menuExpanded = true },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = LucideIcons.MoreVertical,
+                                contentDescription = "Tùy chọn danh sách",
+                                tint = MauChuPhu,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = menuExpanded,
+                            onDismissRequest = { menuExpanded = false },
+                            containerColor = MauThe
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("Thêm từ mới", color = Color.White) },
+                                onClick = {
+                                    menuExpanded = false
+                                    showAddDialog = true
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Thử thách & Lịch sử", color = Color.White) },
+                                onClick = {
+                                    menuExpanded = false
+                                    AppNavigator.openChallenges(context)
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Sắp xếp A-Z", color = Color.White) },
+                                onClick = {
+                                    menuExpanded = false
+                                    viewModel.onSortChange(WordSort.A_TO_Z)
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Sắp xếp Z-A", color = Color.White) },
+                                onClick = {
+                                    menuExpanded = false
+                                    viewModel.onSortChange(WordSort.Z_TO_A)
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Xóa tất cả", color = MauDo) },
+                                onClick = {
+                                    menuExpanded = false
+                                    showDeleteAllDialog = true
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Giới thiệu", color = Color.White) },
+                                onClick = {
+                                    menuExpanded = false
+                                    showAboutDialog = true
+                                }
+                            )
+                        }
                     }
                 }
 
@@ -772,8 +745,18 @@ fun VocabApp(
         WordFormDialog(
             title = "Thêm từ mới",
             onDismiss = { showAddDialog = false },
-            onSave = { english, phonetic, vietnamese, example, level ->
-                viewModel.addWord(english, phonetic, vietnamese, example, level)
+            onSave = { english, phonetic, vietnamese, example, level, learned, favorite ->
+                viewModel.addWord(
+                    Word(
+                        english = english,
+                        phonetic = phonetic,
+                        vietnamese = vietnamese,
+                        example = example,
+                        level = level,
+                        learned = learned,
+                        favorite = favorite
+                    )
+                )
                 showAddDialog = false
                 Toast.makeText(context, "Đã thêm từ thành công", Toast.LENGTH_SHORT).show()
             }
@@ -785,14 +768,16 @@ fun VocabApp(
             title = "Chỉnh sửa từ",
             initialWord = word,
             onDismiss = { editingWord = null },
-            onSave = { english, phonetic, vietnamese, example, level ->
+            onSave = { english, phonetic, vietnamese, example, level, learned, favorite ->
                 viewModel.updateWord(
                     word.copy(
                         english = english,
                         phonetic = phonetic,
                         vietnamese = vietnamese,
                         example = example,
-                        level = level
+                        level = level,
+                        learned = learned,
+                        favorite = favorite
                     )
                 )
                 editingWord = null
@@ -890,137 +875,5 @@ fun VocabApp(
             },
             onDismiss = { showLogoutDialog = false }
         )
-    }
-}
-
-/**
- * Bottom Navigation khop 100% voi BottomNav.tsx (thanh sang o dinh, badge so luong tu, icon Lucide).
- */
-@Composable
-private fun StyledBottomNav(
-    activeTab: Int,
-    wordCount: Int,
-    onSelectVocab: () -> Unit,
-    onSelectQuiz: () -> Unit,
-    onSelectFlashcard: () -> Unit,
-    onSelectProgress: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(MauThe.copy(alpha = 0.96f))
-            .navigationBarsPadding()
-    ) {
-        HorizontalDivider(color = MauVien)
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 6.dp)
-        ) {
-            BottomNavTab(
-                label = "Từ vựng",
-                icon = LucideIcons.BookOpen,
-                selected = activeTab == 0,
-                badge = if (wordCount > 0) wordCount else null,
-                onClick = onSelectVocab,
-                modifier = Modifier.weight(1f)
-            )
-            BottomNavTab(
-                label = "Kiểm tra",
-                icon = LucideIcons.HelpCircle,
-                selected = activeTab == 1,
-                onClick = onSelectQuiz,
-                modifier = Modifier.weight(1f)
-            )
-            BottomNavTab(
-                label = "Flashcard",
-                icon = LucideIcons.Layers,
-                selected = activeTab == 2,
-                onClick = onSelectFlashcard,
-                modifier = Modifier.weight(1f)
-            )
-            BottomNavTab(
-                label = "Tiến độ",
-                icon = LucideIcons.BarChart3,
-                selected = activeTab == 3,
-                onClick = onSelectProgress,
-                modifier = Modifier.weight(1f)
-            )
-        }
-    }
-}
-
-@Composable
-private fun BottomNavTab(
-    label: String,
-    icon: ImageVector,
-    selected: Boolean,
-    badge: Int? = null,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val iconScale by animateFloatAsState(
-        targetValue = if (selected) 1.1f else 1f,
-        animationSpec = tween(200),
-        label = "navScale_$label"
-    )
-
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(if (selected) MauChinh.copy(alpha = 0.15f) else Color.Transparent)
-            .clickable(onClick = onClick)
-    ) {
-        if (selected) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .width(24.dp)
-                    .height(2.5.dp)
-                    .background(MauChinh, CircleShape)
-            )
-        }
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 8.dp)
-        ) {
-            Box(contentAlignment = Alignment.TopEnd) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = label,
-                    tint = if (selected) MauChinh else MauChuPhu,
-                    modifier = Modifier
-                        .size(20.dp)
-                        .scale(iconScale)
-                )
-                if (badge != null) {
-                    Box(
-                        modifier = Modifier
-                            .offset(x = 12.dp, y = (-6).dp)
-                            .background(MauChinh, CircleShape)
-                            .padding(horizontal = 5.dp, vertical = 1.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "$badge",
-                            color = Color.White,
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-            }
-            Spacer(modifier = Modifier.height(3.dp))
-            Text(
-                text = label,
-                color = if (selected) MauChinh else MauChuPhu,
-                fontSize = 11.sp,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-            )
-        }
     }
 }

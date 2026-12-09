@@ -19,6 +19,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -28,6 +31,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -67,6 +73,41 @@ import com.vocabmaster.data.vocab.Word
 import kotlinx.coroutines.delay
 
 /**
+ * Thanh Header toan man hinh dung chung cho Main, Quiz, Flashcard, Challenge
+ * (chieu cao gon gang, co padding status bar va duong ke duoi #2E3A5F).
+ */
+@Composable
+fun VocabHeaderBar(
+    subtitle: String = "Mini Project - Lập trình ứng dụng di động",
+    streakCount: Int? = null,
+    xpPoints: Int? = null,
+    onStatsClick: (() -> Unit)? = null,
+    onLogoutClick: (() -> Unit)? = null
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MauThe.copy(alpha = 0.96f))
+            .statusBarsPadding()
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 10.dp)
+        ) {
+            DauTrang(
+                subtitle = subtitle,
+                streakCount = streakCount,
+                xpPoints = xpPoints,
+                onStatsClick = onStatsClick,
+                onLogoutClick = onLogoutClick
+            )
+        }
+        HorizontalDivider(color = MauVien)
+    }
+}
+
+/**
  * Header chung dong bo 100% voi Header.tsx (logo V phat sang, VocabMaster PRO,
  * phu de/ten nguoi dung, huy hieu gamification & nut Dang xuat gon gang).
  */
@@ -82,10 +123,11 @@ fun DauTrang(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth()
     ) {
-        // Brand V box
+        // Brand V box with soft indigo shadow halo
         Box(
             modifier = Modifier
                 .size(36.dp)
+                .shadow(10.dp, RoundedCornerShape(10.dp), ambientColor = MauChinh, spotColor = MauChinh)
                 .background(
                     brush = Brush.linearGradient(listOf(MauTimDam, MauChinh)),
                     shape = RoundedCornerShape(10.dp)
@@ -390,7 +432,7 @@ fun WordFormDialog(
     title: String,
     initialWord: Word? = null,
     onDismiss: () -> Unit,
-    onSave: (english: String, phonetic: String, vietnamese: String, example: String, level: String) -> Unit
+    onSave: (english: String, phonetic: String, vietnamese: String, example: String, level: String, learned: Boolean, favorite: Boolean) -> Unit
 ) {
     val context = LocalContext.current
 
@@ -399,6 +441,8 @@ fun WordFormDialog(
     var vietnamese by remember(initialWord) { mutableStateOf(initialWord?.vietnamese.orEmpty()) }
     var example by remember(initialWord) { mutableStateOf(initialWord?.example.orEmpty()) }
     var level by remember(initialWord) { mutableStateOf(initialWord?.level?.ifBlank { "A1" } ?: "A1") }
+    var learned by remember(initialWord) { mutableStateOf(initialWord?.learned ?: false) }
+    var favorite by remember(initialWord) { mutableStateOf(initialWord?.favorite ?: false) }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -460,7 +504,7 @@ fun WordFormDialog(
                 ModalInputField("Từ tiếng Anh *", english, { english = it }, "ví dụ: gorgeous")
                 Spacer(modifier = Modifier.height(12.dp))
                 ModalInputField(
-                    "Phiên âm (IPA) *",
+                    "Phiên âm (IPA)",
                     phonetic,
                     { phonetic = it },
                     "ví dụ: /ˈɡɔː.dʒəs/",
@@ -469,7 +513,7 @@ fun WordFormDialog(
                 Spacer(modifier = Modifier.height(12.dp))
                 ModalInputField("Nghĩa tiếng Việt *", vietnamese, { vietnamese = it }, "ví dụ: tuyệt đẹp, rực rỡ")
                 Spacer(modifier = Modifier.height(12.dp))
-                ModalInputField("Câu ví dụ *", example, { example = it }, "ví dụ: What a gorgeous view!", singleLine = false)
+                ModalInputField("Câu ví dụ", example, { example = it }, "ví dụ: What a gorgeous view!", singleLine = false)
                 Spacer(modifier = Modifier.height(12.dp))
 
                 Text(
@@ -506,7 +550,57 @@ fun WordFormDialog(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // Status checks matching WordModal.tsx lines 201-225
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.clickable { learned = !learned }
+                    ) {
+                        Checkbox(
+                            checked = learned,
+                            onCheckedChange = { learned = it },
+                            colors = CheckboxDefaults.colors(
+                                checkedColor = MauXanhLa,
+                                uncheckedColor = MauVien,
+                                checkmarkColor = MauNen
+                            )
+                        )
+                        Text(
+                            text = "Đánh dấu đã học",
+                            color = if (learned) MauXanhLa else MauChuPhu,
+                            fontSize = 12.sp,
+                            fontWeight = if (learned) FontWeight.SemiBold else FontWeight.Normal
+                        )
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.clickable { favorite = !favorite }
+                    ) {
+                        Checkbox(
+                            checked = favorite,
+                            onCheckedChange = { favorite = it },
+                            colors = CheckboxDefaults.colors(
+                                checkedColor = MauVang,
+                                uncheckedColor = MauVien,
+                                checkmarkColor = MauNen
+                            )
+                        )
+                        Text(
+                            text = "Yêu thích",
+                            color = if (favorite) MauVang else MauChuPhu,
+                            fontSize = 12.sp,
+                            fontWeight = if (favorite) FontWeight.SemiBold else FontWeight.Normal
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
                 HorizontalDivider(color = MauVien)
                 Spacer(modifier = Modifier.height(14.dp))
 
@@ -529,21 +623,21 @@ fun WordFormDialog(
                             .clip(RoundedCornerShape(12.dp))
                             .background(MauChinh)
                             .clickable {
-                                if (english.isNotBlank() && phonetic.isNotBlank() &&
-                                    vietnamese.isNotBlank() && example.isNotBlank() &&
-                                    level.isNotBlank()
-                                ) {
+                                if (english.isNotBlank() && vietnamese.isNotBlank()) {
+                                    val w = english.trim()
                                     onSave(
-                                        english.trim(),
-                                        phonetic.trim(),
+                                        w,
+                                        phonetic.trim().ifEmpty { "/$w/" },
                                         vietnamese.trim(),
-                                        example.trim(),
-                                        level.trim().uppercase()
+                                        example.trim().ifEmpty { "This is an example for \"$w\"." },
+                                        level.trim().ifEmpty { "A1" }.uppercase(),
+                                        learned,
+                                        favorite
                                     )
                                 } else {
                                     Toast.makeText(
                                         context,
-                                        "Vui lòng nhập đầy đủ thông tin",
+                                        "Vui lòng nhập từ tiếng Anh và nghĩa tiếng Việt",
                                         Toast.LENGTH_SHORT
                                     ).show()
                                 }
@@ -981,4 +1075,137 @@ internal fun inferPartOfSpeech(english: String): String? = when (english.trim().
     "listen", "watch", "play", "help", "buy", "think", "try" -> "VERB"
     "happy", "beautiful", "important", "different", "interesting" -> "ADJ"
     else -> null
+}
+
+/**
+ * Bottom Navigation dung chung cho ca 4 man hinh chinh (Tu vung, Kiem tra, Flashcard, Tien do),
+ * khop 100% voi BottomNav.tsx (thanh sang o dinh, badge so luong tu, icon Lucide).
+ */
+@Composable
+fun StyledBottomNav(
+    activeTab: Int,
+    wordCount: Int,
+    onSelectVocab: () -> Unit,
+    onSelectQuiz: () -> Unit,
+    onSelectFlashcard: () -> Unit,
+    onSelectProgress: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MauThe.copy(alpha = 0.96f))
+            .navigationBarsPadding()
+    ) {
+        HorizontalDivider(color = MauVien)
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 6.dp)
+        ) {
+            BottomNavTab(
+                label = "Từ vựng",
+                icon = LucideIcons.BookOpen,
+                selected = activeTab == 0,
+                badge = if (wordCount > 0) wordCount else null,
+                onClick = onSelectVocab,
+                modifier = Modifier.weight(1f)
+            )
+            BottomNavTab(
+                label = "Kiểm tra",
+                icon = LucideIcons.HelpCircle,
+                selected = activeTab == 1,
+                onClick = onSelectQuiz,
+                modifier = Modifier.weight(1f)
+            )
+            BottomNavTab(
+                label = "Flashcard",
+                icon = LucideIcons.Layers,
+                selected = activeTab == 2,
+                onClick = onSelectFlashcard,
+                modifier = Modifier.weight(1f)
+            )
+            BottomNavTab(
+                label = "Tiến độ",
+                icon = LucideIcons.BarChart3,
+                selected = activeTab == 3,
+                onClick = onSelectProgress,
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun BottomNavTab(
+    label: String,
+    icon: ImageVector,
+    selected: Boolean,
+    badge: Int? = null,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val iconScale by animateFloatAsState(
+        targetValue = if (selected) 1.1f else 1f,
+        animationSpec = tween(200),
+        label = "navScale_$label"
+    )
+
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (selected) MauChinh.copy(alpha = 0.15f) else Color.Transparent)
+            .clickable(onClick = onClick)
+    ) {
+        if (selected) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .width(24.dp)
+                    .height(2.5.dp)
+                    .background(MauChinh, CircleShape)
+            )
+        }
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp)
+        ) {
+            Box(contentAlignment = Alignment.TopEnd) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    tint = if (selected) MauChinh else MauChuPhu,
+                    modifier = Modifier
+                        .size(20.dp)
+                        .scale(iconScale)
+                )
+                if (badge != null) {
+                    Box(
+                        modifier = Modifier
+                            .offset(x = 12.dp, y = (-6).dp)
+                            .background(MauChinh, CircleShape)
+                            .padding(horizontal = 5.dp, vertical = 1.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "$badge",
+                            color = Color.White,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(3.dp))
+            Text(
+                text = label,
+                color = if (selected) MauChinh else MauChuPhu,
+                fontSize = 11.sp,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+            )
+        }
+    }
 }

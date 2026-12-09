@@ -12,6 +12,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
+data class QuizAnswerReview(
+    val questionText: String,
+    val selected: String,
+    val correctAnswer: String,
+    val isCorrect: Boolean
+)
+
 data class QuizUiState(
     val isLoading: Boolean = true,
     val questionWords: List<Word> = emptyList(),
@@ -21,7 +28,8 @@ data class QuizUiState(
     val hasAnswered: Boolean = false,
     val selectedChoice: String? = null,
     val isCompleted: Boolean = false,
-    val completedChallengeTitles: List<String> = emptyList()
+    val completedChallengeTitles: List<String> = emptyList(),
+    val answerHistory: List<QuizAnswerReview> = emptyList()
 ) {
     val currentWord: Word?
         get() = questionWords.getOrNull(currentIndex)
@@ -91,11 +99,24 @@ class QuizViewModel(
         if (state.hasAnswered || state.isCompleted) return true
 
         val isCorrect = choice == state.correctAnswer
+        val word = state.currentWord
+        val prompt = if (word == null) "" else if (state.isReverseDirection) {
+            "\"${word.vietnamese}\" là nghĩa của từ nào?"
+        } else {
+            "Từ \"${word.english}\" có nghĩa là gì?"
+        }
+        val review = QuizAnswerReview(
+            questionText = prompt,
+            selected = choice,
+            correctAnswer = state.correctAnswer,
+            isCorrect = isCorrect
+        )
         _uiState.update {
             it.copy(
                 hasAnswered = true,
                 selectedChoice = choice,
-                score = if (isCorrect) it.score + 1 else it.score
+                score = if (isCorrect) it.score + 1 else it.score,
+                answerHistory = it.answerHistory + review
             )
         }
         return isCorrect
