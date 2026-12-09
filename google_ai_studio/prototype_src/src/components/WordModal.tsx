@@ -1,12 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { X, Sparkles } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { X, Sparkles, AlertCircle } from 'lucide-react';
 import { Word, WordLevel } from '../types.ts';
+import { findDuplicateWord } from '../utils/vocabLogic.ts';
 
 interface WordModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (wordData: Omit<Word, 'id' | 'createdAt'>, existingId?: string) => void;
+  onSave: (wordData: Omit<Word, 'id' | 'createdAt'>, existingId?: string) => boolean;
   editingWord: Word | null;
+  existingWords: Word[];
+  onNotify?: (msg: string, type?: 'success' | 'warning') => void;
 }
 
 export const WordModal: React.FC<WordModalProps> = ({
@@ -14,6 +18,8 @@ export const WordModal: React.FC<WordModalProps> = ({
   onClose,
   onSave,
   editingWord,
+  existingWords,
+  onNotify,
 }) => {
   const [word, setWord] = useState('');
   const [phonetic, setPhonetic] = useState('');
@@ -23,6 +29,8 @@ export const WordModal: React.FC<WordModalProps> = ({
   const [isLearned, setIsLearned] = useState(false);
   const [isFavorite, setIsFavorite] = useState(false);
   const [error, setError] = useState('');
+  const [isDuplicateError, setIsDuplicateError] = useState(false);
+  const [errorPulseKey, setErrorPulseKey] = useState(0);
 
   useEffect(() => {
     if (editingWord) {
@@ -43,35 +51,79 @@ export const WordModal: React.FC<WordModalProps> = ({
       setIsFavorite(false);
     }
     setError('');
+    setIsDuplicateError(false);
   }, [editingWord, isOpen]);
 
   if (!isOpen) return null;
 
+  const clearErrorState = () => {
+    if (error) setError('');
+    if (isDuplicateError) setIsDuplicateError(false);
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!word.trim()) {
+    const trimmedWord = word.trim();
+    const trimmedMeaning = meaning.trim();
+
+    if (!trimmedWord) {
       setError('Vui lòng nhập từ tiếng Anh');
+      setIsDuplicateError(false);
+      setErrorPulseKey((prev) => prev + 1);
       return;
     }
-    if (!meaning.trim()) {
+    if (!trimmedMeaning) {
       setError('Vui lòng nhập nghĩa tiếng Việt');
+      setIsDuplicateError(false);
+      setErrorPulseKey((prev) => prev + 1);
       return;
     }
 
-    onSave(
+    const duplicate = findDuplicateWord(
+      existingWords,
+      trimmedWord,
+      trimmedMeaning,
+      editingWord?.id
+    );
+
+    if (duplicate) {
+      const warningMsg = `Từ "${trimmedWord}" với nghĩa "${trimmedMeaning}" đã tồn tại trong kho từ vựng!`;
+      setError(warningMsg);
+      setIsDuplicateError(true);
+      setErrorPulseKey((prev) => prev + 1);
+      onNotify?.(
+        `Từ "${trimmedWord}" (${trimmedMeaning}) đã có trong kho từ vựng!`,
+        'warning'
+      );
+      return;
+    }
+
+    const saved = onSave(
       {
-        word: word.trim(),
-        phonetic: phonetic.trim() || `/${word.trim()}/`,
-        meaning: meaning.trim(),
-        example: example.trim() || `This is an example for "${word.trim()}".`,
+        word: trimmedWord,
+        phonetic: phonetic.trim() || `/${trimmedWord}/`,
+        meaning: trimmedMeaning,
+        example: example.trim() || `This is an example for "${trimmedWord}".`,
         level,
         isLearned,
         isFavorite,
       },
       editingWord ? editingWord.id : undefined
     );
-    onClose();
+
+    if (saved) {
+      onClose();
+    } else {
+      const warningMsg = `Từ "${trimmedWord}" với nghĩa "${trimmedMeaning}" đã tồn tại trong kho từ vựng!`;
+      setError(warningMsg);
+      setIsDuplicateError(true);
+      setErrorPulseKey((prev) => prev + 1);
+    }
   };
+
+  const duplicateFieldClass = isDuplicateError
+    ? 'border-red-500/80 ring-1 ring-red-500/40 focus:border-red-400 focus:ring-red-400/50'
+    : 'border-[#2E3A5F] focus:border-[#6366F1] focus:ring-1 focus:ring-[#6366F1]';
 
   return (
     <div
@@ -103,13 +155,24 @@ export const WordModal: React.FC<WordModalProps> = ({
           </button>
         </div>
 
-        {error && (
-          <div className="mb-4 px-3 py-2 rounded-xl bg-red-500/15 border border-red-500/30 text-red-400 text-xs font-medium">
-            {error}
-          </div>
-        )}
+        <AnimatePresence mode="wait">
+          {error && (
+            <motion.div
+              key={`word-modal-error-${errorPulseKey}`}
+              role="alert"
+              initial={{ opacity: 0, y: -6, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -6, scale: 0.98 }}
+              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              className="mb-4 px-3 py-2.5 rounded-xl bg-red-500/15 border border-red-500/40 text-red-300 text-xs font-medium flex items-start gap-2 shadow-[0_0_14px_rgba(239,68,68,0.18)]"
+            >
+              <AlertCircle className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" />
+              <span className="leading-relaxed">{error}</span>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
-        <form onSubmit={handleSubmit} className="space-y-3.5">
+        <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
           {/* Field 1: Từ tiếng Anh */}
           <div>
             <label className="block text-xs font-semibold text-[#94A3B8] mb-1.5">
@@ -119,12 +182,13 @@ export const WordModal: React.FC<WordModalProps> = ({
               type="text"
               required
               value={word}
+              aria-invalid={isDuplicateError}
               onChange={(e) => {
                 setWord(e.target.value);
-                if (error) setError('');
+                clearErrorState();
               }}
               placeholder="ví dụ: gorgeous"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#0A0F24] border border-[#2E3A5F] text-white text-sm placeholder-[#94A3B8]/50 focus:outline-none focus:border-[#6366F1] focus:ring-1 focus:ring-[#6366F1] transition-colors"
+              className={`w-full px-3.5 py-2.5 rounded-xl bg-[#0A0F24] border text-white text-sm placeholder-[#94A3B8]/50 focus:outline-none transition-all ${duplicateFieldClass}`}
             />
           </div>
 
@@ -151,12 +215,13 @@ export const WordModal: React.FC<WordModalProps> = ({
               type="text"
               required
               value={meaning}
+              aria-invalid={isDuplicateError}
               onChange={(e) => {
                 setMeaning(e.target.value);
-                if (error) setError('');
+                clearErrorState();
               }}
               placeholder="ví dụ: tuyệt đẹp, rực rỡ"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#0A0F24] border border-[#2E3A5F] text-white text-sm placeholder-[#94A3B8]/50 focus:outline-none focus:border-[#6366F1] focus:ring-1 focus:ring-[#6366F1] transition-colors"
+              className={`w-full px-3.5 py-2.5 rounded-xl bg-[#0A0F24] border text-white text-sm placeholder-[#94A3B8]/50 focus:outline-none transition-all ${duplicateFieldClass}`}
             />
           </div>
 

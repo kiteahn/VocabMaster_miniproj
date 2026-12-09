@@ -162,6 +162,32 @@ class VocabViewModel(
         ghiDuLieu { repository.update(word) }
     }
 
+    fun saveWordIfNotDuplicate(
+        word: Word,
+        isEdit: Boolean,
+        onDuplicate: () -> Unit,
+        onSaved: () -> Unit
+    ) {
+        safeLaunch(errorPrefix = "Không lưu được thay đổi") {
+            val duplicate = repository.findDuplicateWord(
+                english = word.english,
+                vietnamese = word.vietnamese,
+                excludeId = if (isEdit) word.id else null
+            )
+            if (duplicate != null) {
+                onDuplicate()
+                return@safeLaunch
+            }
+            if (isEdit) {
+                repository.update(word)
+            } else {
+                repository.insert(word)
+            }
+            reloadLoadedWindow()
+            onSaved()
+        }
+    }
+
     fun toggleLearned(word: Word) {
         val nextLearned = !word.learned
         ghiDuLieu {

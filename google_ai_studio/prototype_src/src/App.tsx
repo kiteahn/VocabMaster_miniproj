@@ -5,6 +5,7 @@ import {
   loadWords,
   saveWords,
   DEFAULT_WORDS,
+  findDuplicateWord,
 } from './utils/vocabLogic.ts';
 import { loadSession, saveSession } from './utils/authLogic.ts';
 import { Header } from './components/Header.tsx';
@@ -16,7 +17,7 @@ import { QuizTab } from './components/QuizTab.tsx';
 import { FlashcardTab } from './components/FlashcardTab.tsx';
 import { ProgressTab } from './components/ProgressTab.tsx';
 import { WordModal } from './components/WordModal.tsx';
-import { CheckCircle2, Smartphone, RotateCcw, LogOut } from 'lucide-react';
+import { CheckCircle2, AlertCircle, Smartphone, RotateCcw, LogOut } from 'lucide-react';
 
 export default function App() {
   const [session, setSession] = useState<AuthSession | null>(() => loadSession());
@@ -25,13 +26,15 @@ export default function App() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingWord, setEditingWord] = useState<Word | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toastType, setToastType] = useState<'success' | 'warning'>('success');
 
   // Sync to localStorage whenever words change
   useEffect(() => {
     saveWords(words);
   }, [words]);
 
-  const showToast = (message: string) => {
+  const showToast = (message: string, type: 'success' | 'warning' = 'success') => {
+    setToastType(type);
     setToastMessage(message);
     setTimeout(() => {
       setToastMessage((prev) => (prev === message ? null : prev));
@@ -103,7 +106,12 @@ export default function App() {
   const handleSaveWord = (
     wordData: Omit<Word, 'id' | 'createdAt'>,
     existingId?: string
-  ) => {
+  ): boolean => {
+    const duplicate = findDuplicateWord(words, wordData.word, wordData.meaning, existingId);
+    if (duplicate) {
+      showToast(`Từ "${wordData.word}" (${wordData.meaning}) đã có trong kho từ vựng!`, 'warning');
+      return false;
+    }
     if (existingId) {
       setWords((prev) =>
         prev.map((w) =>
@@ -122,6 +130,7 @@ export default function App() {
       setWords((prev) => [newWord, ...prev]);
       showToast(`Đã thêm từ mới "${wordData.word}"! +15 XP`);
     }
+    return true;
   };
 
   const handleDeleteWord = (id: string) => {
@@ -190,9 +199,15 @@ export default function App() {
               role="status"
               className={`absolute ${
                 session ? 'top-16' : 'top-3'
-              } left-1/2 -translate-x-1/2 z-50 max-w-[340px] w-[90%] px-3.5 py-2 rounded-full bg-[#151B33]/95 border border-[#6366F1]/60 text-white text-xs font-semibold shadow-2xl backdrop-blur-md flex items-center gap-2`}
+              } left-1/2 -translate-x-1/2 z-50 max-w-[340px] w-[90%] px-3.5 py-2 rounded-full bg-[#151B33]/95 border ${
+                toastType === 'warning' ? 'border-red-500/60' : 'border-[#6366F1]/60'
+              } text-white text-xs font-semibold shadow-2xl backdrop-blur-md flex items-center gap-2`}
             >
-              <CheckCircle2 className="w-3.5 h-3.5 text-[#34D399] flex-shrink-0" />
+              {toastType === 'warning' ? (
+                <AlertCircle className="w-3.5 h-3.5 text-red-400 flex-shrink-0" />
+              ) : (
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#34D399] flex-shrink-0" />
+              )}
               <span className="truncate">{toastMessage}</span>
             </motion.div>
           )}
@@ -283,6 +298,8 @@ export default function App() {
                 onClose={() => setIsModalOpen(false)}
                 onSave={handleSaveWord}
                 editingWord={editingWord}
+                existingWords={words}
+                onNotify={showToast}
               />
             </motion.div>
           )}

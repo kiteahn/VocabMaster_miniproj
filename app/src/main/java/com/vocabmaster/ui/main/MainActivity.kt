@@ -261,12 +261,22 @@ fun VocabApp(
     var searchFocused by remember { mutableStateOf(false) }
     var appeared by remember { mutableStateOf(false) }
     var topToastMessage by remember { mutableStateOf<String?>(null) }
+    var topToastIsWarning by remember { mutableStateOf(false) }
+    var modalError by remember { mutableStateOf<String?>(null) }
+    var modalIsDuplicate by remember { mutableStateOf(false) }
+    var modalErrorPulseKey by remember { mutableIntStateOf(0) }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
-    fun showTopToast(msg: String) {
+    fun showTopToast(msg: String, isWarning: Boolean = false) {
+        topToastIsWarning = isWarning
         topToastMessage = msg
+    }
+
+    fun clearModalError() {
+        modalError = null
+        modalIsDuplicate = false
     }
 
     LaunchedEffect(Unit) {
@@ -733,7 +743,10 @@ fun VocabApp(
                                 onLearnClick = { viewModel.toggleLearned(word) },
                                 onFavoriteClick = { viewModel.toggleFavorite(word) },
                                 onSpeakClick = { speechService.speak(word.english) },
-                                onEditClick = { editingWord = word },
+                                onEditClick = {
+                                clearModalError()
+                                editingWord = word
+                            },
                                 onDeleteClick = { selectedWord = word },
                                 onShareClick = { AppNavigator.shareWord(context, word) },
                                 onDictionaryClick = { AppNavigator.openDictionary(context, word.english) }
@@ -820,7 +833,10 @@ fun VocabApp(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(12.dp))
                                         .background(MauChinh)
-                                        .clickable { showAddDialog = true }
+                                        .clickable {
+                                            clearModalError()
+                                            showAddDialog = true
+                                        }
                                         .padding(horizontal = 14.dp, vertical = 9.dp)
                                 ) {
                                     Icon(
@@ -906,7 +922,10 @@ fun VocabApp(
                         .clickable(
                             interactionSource = fabInteraction,
                             indication = null
-                        ) { showAddDialog = true },
+                        ) {
+                            clearModalError()
+                            showAddDialog = true
+                        },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -923,6 +942,7 @@ fun VocabApp(
 
             InPhoneTopToast(
                 message = topToastMessage,
+                isWarning = topToastIsWarning,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .padding(top = 8.dp)
@@ -934,10 +954,19 @@ fun VocabApp(
     if (showAddDialog) {
         WordFormDialog(
             title = "Thêm từ mới",
-            onDismiss = { showAddDialog = false },
+            externalError = modalError,
+            isDuplicateExternal = modalIsDuplicate,
+            externalErrorPulseKey = modalErrorPulseKey,
+            onClearExternalError = { clearModalError() },
+            toastMessage = topToastMessage,
+            toastIsWarning = topToastIsWarning,
+            onDismiss = {
+                clearModalError()
+                showAddDialog = false
+            },
             onSave = { english, phonetic, vietnamese, example, level, learned, favorite ->
-                viewModel.addWord(
-                    Word(
+                viewModel.saveWordIfNotDuplicate(
+                    word = Word(
                         english = english,
                         phonetic = phonetic,
                         vietnamese = vietnamese,
@@ -945,10 +974,23 @@ fun VocabApp(
                         level = level,
                         learned = learned,
                         favorite = favorite
-                    )
+                    ),
+                    isEdit = false,
+                    onDuplicate = {
+                        modalError = "Từ \"$english\" với nghĩa \"$vietnamese\" đã tồn tại trong kho từ vựng!"
+                        modalIsDuplicate = true
+                        modalErrorPulseKey++
+                        showTopToast(
+                            "Từ \"$english\" ($vietnamese) đã có trong kho từ vựng!",
+                            isWarning = true
+                        )
+                    },
+                    onSaved = {
+                        clearModalError()
+                        showAddDialog = false
+                        showTopToast("Đã thêm từ mới \"$english\"! +15 XP")
+                    }
                 )
-                showAddDialog = false
-                showTopToast("Đã thêm từ mới \"$english\"! +15 XP")
             }
         )
     }
@@ -957,10 +999,19 @@ fun VocabApp(
         WordFormDialog(
             title = "Chỉnh sửa từ",
             initialWord = word,
-            onDismiss = { editingWord = null },
+            externalError = modalError,
+            isDuplicateExternal = modalIsDuplicate,
+            externalErrorPulseKey = modalErrorPulseKey,
+            onClearExternalError = { clearModalError() },
+            toastMessage = topToastMessage,
+            toastIsWarning = topToastIsWarning,
+            onDismiss = {
+                clearModalError()
+                editingWord = null
+            },
             onSave = { english, phonetic, vietnamese, example, level, learned, favorite ->
-                viewModel.updateWord(
-                    word.copy(
+                viewModel.saveWordIfNotDuplicate(
+                    word = word.copy(
                         english = english,
                         phonetic = phonetic,
                         vietnamese = vietnamese,
@@ -968,10 +1019,23 @@ fun VocabApp(
                         level = level,
                         learned = learned,
                         favorite = favorite
-                    )
+                    ),
+                    isEdit = true,
+                    onDuplicate = {
+                        modalError = "Từ \"$english\" với nghĩa \"$vietnamese\" đã tồn tại trong kho từ vựng!"
+                        modalIsDuplicate = true
+                        modalErrorPulseKey++
+                        showTopToast(
+                            "Từ \"$english\" ($vietnamese) đã có trong kho từ vựng!",
+                            isWarning = true
+                        )
+                    },
+                    onSaved = {
+                        clearModalError()
+                        editingWord = null
+                        showTopToast("Đã cập nhật từ \"$english\"!")
+                    }
                 )
-                editingWord = null
-                showTopToast("Đã cập nhật từ \"$english\"!")
             }
         )
     }

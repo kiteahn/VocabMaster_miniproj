@@ -17,6 +17,9 @@ interface WordDao : BaseDao<Word> {
     @Query("SELECT * FROM words")
     suspend fun getAllWordsOnce(): List<Word>
 
+    @Query("SELECT * FROM words WHERE LOWER(TRIM(english)) = :normalizedEnglish")
+    suspend fun findByNormalizedEnglish(normalizedEnglish: String): List<Word>
+
     @Query(
         """
         SELECT * FROM words

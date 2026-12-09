@@ -1,6 +1,6 @@
 package com.vocabmaster.core.ui
 
-import android.widget.Toast
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.CubicBezierEasing
@@ -11,8 +11,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -53,6 +55,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -82,6 +85,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.zIndex
 import com.vocabmaster.data.vocab.Word
 import kotlinx.coroutines.delay
 
@@ -459,11 +463,15 @@ fun ConfirmDialog(
 fun WordFormDialog(
     title: String,
     initialWord: Word? = null,
+    externalError: String? = null,
+    isDuplicateExternal: Boolean = false,
+    externalErrorPulseKey: Int = 0,
+    onClearExternalError: () -> Unit = {},
+    toastMessage: String? = null,
+    toastIsWarning: Boolean = false,
     onDismiss: () -> Unit,
     onSave: (english: String, phonetic: String, vietnamese: String, example: String, level: String, learned: Boolean, favorite: Boolean) -> Unit
 ) {
-    val context = LocalContext.current
-
     var english by remember(initialWord) { mutableStateOf(initialWord?.english.orEmpty()) }
     var phonetic by remember(initialWord) { mutableStateOf(initialWord?.phonetic.orEmpty()) }
     var vietnamese by remember(initialWord) { mutableStateOf(initialWord?.vietnamese.orEmpty()) }
@@ -471,6 +479,17 @@ fun WordFormDialog(
     var level by remember(initialWord) { mutableStateOf(initialWord?.level?.ifBlank { "A1" } ?: "A1") }
     var learned by remember(initialWord) { mutableStateOf(initialWord?.learned ?: false) }
     var favorite by remember(initialWord) { mutableStateOf(initialWord?.favorite ?: false) }
+
+    var localError by remember(initialWord) { mutableStateOf<String?>(null) }
+    var localPulseKey by remember(initialWord) { mutableIntStateOf(0) }
+    val activeError = externalError ?: localError
+    val activePulseKey = if (externalError != null) externalErrorPulseKey else localPulseKey
+    val isDuplicateError = externalError != null && isDuplicateExternal
+
+    fun clearErrorState() {
+        if (localError != null) localError = null
+        if (externalError != null || isDuplicateExternal) onClearExternalError()
+    }
 
     var dialogVisible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { dialogVisible = true }
@@ -489,10 +508,15 @@ fun WordFormDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            contentAlignment = Alignment.Center
+        ) {
         Surface(
             modifier = Modifier
-                .fillMaxWidth(0.92f)
-                .padding(vertical = 12.dp)
+                .fillMaxWidth()
                 .alpha(dialogAlpha)
                 .scale(dialogScale),
             shape = RoundedCornerShape(20.dp),
@@ -544,7 +568,57 @@ fun WordFormDialog(
                 HorizontalDivider(color = MauVien)
                 Spacer(modifier = Modifier.height(14.dp))
 
-                ModalInputField("Từ tiếng Anh *", english, { english = it }, "ví dụ: gorgeous")
+                AnimatedContent(
+                    targetState = activeError to activePulseKey,
+                    transitionSpec = {
+                        (fadeIn(tween(220, easing = AiStudioEase)) +
+                            slideInVertically(tween(220, easing = AiStudioEase)) { -it / 4 } +
+                            scaleIn(tween(220, easing = AiStudioEase), initialScale = 0.98f)) togetherWith
+                            (fadeOut(tween(150)) + scaleOut(tween(150), targetScale = 0.98f))
+                    },
+                    label = "wordModalAlert"
+                ) { (errMsg, _) ->
+                    if (!errMsg.isNullOrBlank()) {
+                        Row(
+                            verticalAlignment = Alignment.Top,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 14.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(MauDo.copy(alpha = 0.15f))
+                                .border(1.dp, MauDo.copy(alpha = 0.40f), RoundedCornerShape(12.dp))
+                                .padding(horizontal = 12.dp, vertical = 10.dp)
+                        ) {
+                            Icon(
+                                imageVector = LucideIcons.AlertCircle,
+                                contentDescription = null,
+                                tint = MauDo,
+                                modifier = Modifier
+                                    .padding(top = 1.dp)
+                                    .size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = errMsg,
+                                color = Color(0xFFFCA5A5),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                lineHeight = 18.sp
+                            )
+                        }
+                    }
+                }
+
+                ModalInputField(
+                    label = "Từ tiếng Anh *",
+                    value = english,
+                    onValueChange = {
+                        english = it
+                        clearErrorState()
+                    },
+                    placeholder = "ví dụ: gorgeous",
+                    isError = isDuplicateError
+                )
                 Spacer(modifier = Modifier.height(12.dp))
                 ModalInputField(
                     "Phiên âm (IPA)",
@@ -554,7 +628,16 @@ fun WordFormDialog(
                     monospace = true
                 )
                 Spacer(modifier = Modifier.height(12.dp))
-                ModalInputField("Nghĩa tiếng Việt *", vietnamese, { vietnamese = it }, "ví dụ: tuyệt đẹp, rực rỡ")
+                ModalInputField(
+                    label = "Nghĩa tiếng Việt *",
+                    value = vietnamese,
+                    onValueChange = {
+                        vietnamese = it
+                        clearErrorState()
+                    },
+                    placeholder = "ví dụ: tuyệt đẹp, rực rỡ",
+                    isError = isDuplicateError
+                )
                 Spacer(modifier = Modifier.height(12.dp))
                 ModalInputField("Câu ví dụ", example, { example = it }, "ví dụ: What a gorgeous view!", singleLine = false)
                 Spacer(modifier = Modifier.height(12.dp))
@@ -666,23 +749,31 @@ fun WordFormDialog(
                             .clip(RoundedCornerShape(12.dp))
                             .background(MauChinh)
                             .clickable {
-                                if (english.isNotBlank() && vietnamese.isNotBlank()) {
-                                    val w = english.trim()
-                                    onSave(
-                                        w,
-                                        phonetic.trim().ifEmpty { "/$w/" },
-                                        vietnamese.trim(),
-                                        example.trim().ifEmpty { "This is an example for \"$w\"." },
-                                        level.trim().ifEmpty { "A1" }.uppercase(),
-                                        learned,
-                                        favorite
-                                    )
-                                } else {
-                                    Toast.makeText(
-                                        context,
-                                        "Vui lòng nhập từ tiếng Anh và nghĩa tiếng Việt",
-                                        Toast.LENGTH_SHORT
-                                    ).show()
+                                val trimmedEnglish = english.trim()
+                                val trimmedVietnamese = vietnamese.trim()
+                                when {
+                                    trimmedEnglish.isEmpty() -> {
+                                        localError = "Vui lòng nhập từ tiếng Anh"
+                                        localPulseKey++
+                                    }
+
+                                    trimmedVietnamese.isEmpty() -> {
+                                        localError = "Vui lòng nhập nghĩa tiếng Việt"
+                                        localPulseKey++
+                                    }
+
+                                    else -> {
+                                        localError = null
+                                        onSave(
+                                            trimmedEnglish,
+                                            phonetic.trim().ifEmpty { "/$trimmedEnglish/" },
+                                            trimmedVietnamese,
+                                            example.trim().ifEmpty { "This is an example for \"$trimmedEnglish\"." },
+                                            level.trim().ifEmpty { "A1" }.uppercase(),
+                                            learned,
+                                            favorite
+                                        )
+                                    }
                                 }
                             },
                         contentAlignment = Alignment.Center
@@ -691,6 +782,15 @@ fun WordFormDialog(
                     }
                 }
             }
+        }
+        InPhoneTopToast(
+            message = toastMessage,
+            isWarning = toastIsWarning,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 6.dp)
+                .zIndex(10f)
+        )
         }
     }
 }
@@ -702,9 +802,19 @@ private fun ModalInputField(
     onValueChange: (String) -> Unit,
     placeholder: String,
     monospace: Boolean = false,
-    singleLine: Boolean = true
+    singleLine: Boolean = true,
+    isError: Boolean = false
 ) {
     var focused by remember { mutableStateOf(false) }
+    val borderColor by animateColorAsState(
+        targetValue = when {
+            isError -> MauDo.copy(alpha = 0.85f)
+            focused -> MauChinh
+            else -> MauVien
+        },
+        animationSpec = tween(180),
+        label = "modalFieldBorder"
+    )
     Column {
         Text(
             text = label,
@@ -718,8 +828,8 @@ private fun ModalInputField(
                 .fillMaxWidth()
                 .background(MauNen, RoundedCornerShape(12.dp))
                 .border(
-                    width = if (focused) 1.5.dp else 1.dp,
-                    color = if (focused) MauChinh else MauVien,
+                    width = if (isError || focused) 1.5.dp else 1.dp,
+                    color = borderColor,
                     shape = RoundedCornerShape(12.dp)
                 )
                 .padding(horizontal = 12.dp, vertical = if (singleLine) 11.dp else 10.dp)
@@ -1305,8 +1415,11 @@ private fun BottomNavTab(
 @Composable
 fun InPhoneTopToast(
     message: String?,
+    isWarning: Boolean = false,
     modifier: Modifier = Modifier
 ) {
+    val borderColor = if (isWarning) MauDo.copy(alpha = 0.60f) else MauChinh.copy(alpha = 0.60f)
+    val shadowColor = if (isWarning) MauDo else MauChinh
     AnimatedVisibility(
         visible = message != null,
         enter = fadeIn(tween(200)) + slideInVertically(tween(220, easing = AiStudioEase)) { -it / 2 },
@@ -1318,15 +1431,15 @@ fun InPhoneTopToast(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth(0.90f)
-                    .shadow(16.dp, CircleShape, ambientColor = MauChinh, spotColor = Color.Black)
+                    .shadow(16.dp, CircleShape, ambientColor = shadowColor, spotColor = Color.Black)
                     .background(MauThe.copy(alpha = 0.96f), CircleShape)
-                    .border(1.dp, MauChinh.copy(alpha = 0.60f), CircleShape)
+                    .border(1.dp, borderColor, CircleShape)
                     .padding(horizontal = 14.dp, vertical = 9.dp)
             ) {
                 Icon(
-                    imageVector = LucideIcons.CheckCircle2,
+                    imageVector = if (isWarning) LucideIcons.AlertCircle else LucideIcons.CheckCircle2,
                     contentDescription = null,
-                    tint = MauXanhLa,
+                    tint = if (isWarning) MauDo else MauXanhLa,
                     modifier = Modifier.size(15.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
