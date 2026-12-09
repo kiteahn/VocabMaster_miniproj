@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import com.vocabmaster.core.ui.enableDarkEdgeToEdge
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -13,10 +14,18 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -68,6 +77,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vocabmaster.AppContainer
 import com.vocabmaster.core.base.ViewModelFactory
 import com.vocabmaster.core.speech.SpeechService
+import com.vocabmaster.core.ui.AiStudioEase
 import com.vocabmaster.core.ui.AppNavigator
 import com.vocabmaster.core.ui.ConfirmDialog
 import com.vocabmaster.core.ui.LucideIcons
@@ -197,13 +207,28 @@ fun QuizTabContent(
     val uiState by viewModel.uiState.collectAsState()
 
     Column(modifier = modifier) {
-
-            when {
-                uiState.isLoading -> {
+        val quizViewPhase = when {
+            uiState.isLoading -> 0
+            uiState.questionWords.isEmpty() -> 1
+            uiState.isCompleted -> 2
+            else -> 3
+        }
+        AnimatedContent(
+            targetState = quizViewPhase,
+            transitionSpec = {
+                (fadeIn(tween(260, easing = AiStudioEase)) +
+                    scaleIn(tween(260, easing = AiStudioEase), initialScale = 0.96f)) togetherWith
+                    (fadeOut(tween(150)) + scaleOut(tween(150), targetScale = 0.97f))
+            },
+            label = "quizPhaseTransition",
+            modifier = Modifier.fillMaxSize()
+        ) { phase ->
+            when (phase) {
+                0 -> {
                     Text(text = "Đang tải câu hỏi...", color = MauChuPhu)
                 }
 
-                uiState.questionWords.isEmpty() -> {
+                1 -> {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
@@ -259,7 +284,7 @@ fun QuizTabContent(
                     }
                 }
 
-                uiState.isCompleted -> {
+                2 -> {
                     val total = uiState.questionWords.size
                     val percentage = if (total == 0) 0 else (uiState.score * 100) / total
                     val grade = QuizLogic.rankScore(uiState.score, total)
@@ -566,20 +591,17 @@ fun QuizTabContent(
                 }
 
                 else -> {
-                    val word = uiState.currentWord ?: return@Column
-                    val chieuNguoc = uiState.isReverseDirection
-                    val dapAnDung = uiState.correctAnswer
                     val totalQuestions = uiState.questionWords.size
-                    val progressTarget = (uiState.currentIndex + 1).toFloat() / totalQuestions
+                    val progressTarget = if (totalQuestions == 0) 0f else (uiState.currentIndex + 1).toFloat() / totalQuestions
                     val animatedQuizProgress by animateFloatAsState(
                         targetValue = progressTarget,
-                        animationSpec = tween(300),
+                        animationSpec = tween(320, easing = AiStudioEase),
                         label = "quizProgress"
                     )
 
                     Column(
                         modifier = Modifier
-                            .weight(1f)
+                            .fillMaxSize()
                             .verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
@@ -631,6 +653,27 @@ fun QuizTabContent(
                             )
                         }
 
+                        AnimatedContent(
+                            targetState = uiState.currentIndex,
+                            transitionSpec = {
+                                (fadeIn(tween(260, easing = AiStudioEase)) +
+                                    slideInHorizontally(tween(280, easing = AiStudioEase)) { it / 6 }) togetherWith
+                                    (fadeOut(tween(150)) + slideOutHorizontally(tween(170)) { -it / 6 })
+                            },
+                            label = "quizQuestionSlide"
+                        ) { qIndex ->
+                            val word = remember(qIndex) { uiState.currentWord } ?: return@AnimatedContent
+                            val chieuNguoc = remember(qIndex) { uiState.isReverseDirection }
+                            val dapAnDung = remember(qIndex) { uiState.correctAnswer }
+                            val choices = remember(qIndex) { uiState.currentChoices }
+                            var frozenHasAnswered by remember(qIndex) { mutableStateOf(false) }
+                            var frozenChoice by remember(qIndex) { mutableStateOf<String?>(null) }
+                            if (qIndex == uiState.currentIndex) {
+                                frozenHasAnswered = uiState.hasAnswered
+                                frozenChoice = uiState.selectedChoice
+                            }
+
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         // Question Card (matches QuizTab.tsx & 02_kiem_tra.png)
                         Box(
                             modifier = Modifier
@@ -707,11 +750,11 @@ fun QuizTabContent(
 
                         // 4 Full-width Stacked Answer Cards matching 02_kiem_tra.png
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            uiState.currentChoices.forEachIndexed { idx, luaChon ->
+                            choices.forEachIndexed { idx, luaChon ->
                                 val letter = "ABCD".getOrElse(idx) { '?' }
-                                val hasAnswered = uiState.hasAnswered
+                                val hasAnswered = frozenHasAnswered
                                 val isCorrect = luaChon == dapAnDung
-                                val isSelected = luaChon == uiState.selectedChoice
+                                val isSelected = luaChon == frozenChoice
 
                                 val cardBg by animateColorAsState(
                                     targetValue = when {
@@ -766,16 +809,28 @@ fun QuizTabContent(
                                     animationSpec = tween(200),
                                     label = "quizOptText_$idx"
                                 )
+                                val optInteraction = remember { MutableInteractionSource() }
+                                val optPressed by optInteraction.collectIsPressedAsState()
+                                val optScale by animateFloatAsState(
+                                    targetValue = if (optPressed && !hasAnswered) 0.98f else 1f,
+                                    animationSpec = spring(dampingRatio = 0.75f, stiffness = 500f),
+                                    label = "quizOptScale_$idx"
+                                )
 
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .scale(optScale)
                                         .alpha(if (hasAnswered && !isCorrect && !isSelected) 0.6f else 1f)
                                         .clip(RoundedCornerShape(14.dp))
                                         .background(cardBg)
                                         .border(1.dp, cardBorder, RoundedCornerShape(14.dp))
-                                        .clickable(enabled = !hasAnswered) {
+                                        .clickable(
+                                            interactionSource = optInteraction,
+                                            indication = null,
+                                            enabled = !hasAnswered
+                                        ) {
                                             viewModel.submitAnswer(luaChon)
                                         }
                                         .padding(14.dp)
@@ -823,10 +878,10 @@ fun QuizTabContent(
 
                         // Immediate feedback & "Câu tiếp theo" button (matches QuizTab.tsx lines 362-398)
                         AnimatedVisibility(
-                            visible = uiState.hasAnswered,
-                            enter = fadeIn(tween(200)) + expandVertically(tween(200))
+                            visible = frozenHasAnswered,
+                            enter = fadeIn(tween(220, easing = AiStudioEase)) + expandVertically(tween(220, easing = AiStudioEase))
                         ) {
-                            val answeredCorrectly = uiState.selectedChoice == dapAnDung
+                            val answeredCorrectly = frozenChoice == dapAnDung
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
@@ -877,18 +932,29 @@ fun QuizTabContent(
                                     }
                                 }
 
+                                val nextBtnInteraction = remember { MutableInteractionSource() }
+                                val nextBtnPressed by nextBtnInteraction.collectIsPressedAsState()
+                                val nextBtnScale by animateFloatAsState(
+                                    targetValue = if (nextBtnPressed) 0.98f else 1f,
+                                    animationSpec = spring(dampingRatio = 0.75f, stiffness = 500f),
+                                    label = "quizNextScale"
+                                )
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.Center,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(44.dp)
+                                        .scale(nextBtnScale)
                                         .clip(RoundedCornerShape(12.dp))
                                         .background(Brush.horizontalGradient(listOf(MauTimDam, MauChinh)))
-                                        .clickable { viewModel.nextQuestion() }
+                                        .clickable(
+                                            interactionSource = nextBtnInteraction,
+                                            indication = null
+                                        ) { viewModel.nextQuestion() }
                                 ) {
                                     Text(
-                                        text = if (uiState.currentIndex == totalQuestions - 1) "Xem kết quả" else "Câu tiếp theo",
+                                        text = if (qIndex == totalQuestions - 1) "Xem kết quả" else "Câu tiếp theo",
                                         color = Color.White,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 13.sp
@@ -903,8 +969,11 @@ fun QuizTabContent(
                                 }
                             }
                         }
+                            }
+                        }
                     }
                 }
             }
         }
     }
+}

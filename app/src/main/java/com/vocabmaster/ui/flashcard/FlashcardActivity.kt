@@ -5,13 +5,23 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import com.vocabmaster.core.ui.enableDarkEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,12 +50,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -60,6 +72,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vocabmaster.AppContainer
 import com.vocabmaster.core.base.ViewModelFactory
 import com.vocabmaster.core.speech.SpeechService
+import com.vocabmaster.core.ui.AiStudioEase
 import com.vocabmaster.core.ui.AppNavigator
 import com.vocabmaster.core.ui.ConfirmDialog
 import com.vocabmaster.core.ui.LucideIcons
@@ -196,11 +209,7 @@ fun FlashcardTabContent(
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    val gocXoay by animateFloatAsState(
-        targetValue = if (uiState.isFlipped) 180f else 0f,
-        animationSpec = tween(durationMillis = 500, easing = FastOutSlowInEasing),
-        label = "latThe3D"
-    )
+    var slideDir by remember { mutableIntStateOf(1) }
 
     Column(modifier = modifier) {
 
@@ -245,12 +254,10 @@ fun FlashcardTabContent(
 
                 else -> {
                     val word = uiState.currentWord ?: return@Column
-                    val dangHienMatTruoc = gocXoay <= 90f
-                    val posTag = remember(word.english) { inferPartOfSpeech(word.english) }
                     val progressTarget = (uiState.currentIndex + 1).toFloat() / uiState.words.size
                     val animatedProgress by animateFloatAsState(
                         targetValue = progressTarget,
-                        animationSpec = tween(300),
+                        animationSpec = tween(300, easing = AiStudioEase),
                         label = "flashcardProgress"
                     )
 
@@ -305,22 +312,54 @@ fun FlashcardTabContent(
                     Spacer(modifier = Modifier.height(16.dp))
 
                     // 3D Flip Card matching FlashcardTab.tsx & 03_flashcard.png
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(310.dp)
-                            .graphicsLayer {
-                                rotationY = gocXoay
-                                cameraDistance = 12f * density
-                            }
-                            .clickable { viewModel.flipCard() },
-                        shape = RoundedCornerShape(24.dp),
-                        border = BorderStroke(
-                            width = 2.dp,
-                            color = if (!dangHienMatTruoc) MauChinh.copy(alpha = 0.55f) else MauVien
-                        ),
-                        colors = CardDefaults.cardColors(containerColor = Color.Transparent)
-                    ) {
+                    AnimatedContent(
+                        targetState = uiState.currentIndex,
+                        transitionSpec = {
+                            (fadeIn(tween(240, easing = AiStudioEase)) +
+                                slideInHorizontally(tween(260, easing = AiStudioEase)) { width ->
+                                    if (slideDir >= 0) width / 5 else -width / 5
+                                }) togetherWith
+                                (fadeOut(tween(160)) +
+                                    slideOutHorizontally(tween(180)) { width ->
+                                        if (slideDir >= 0) -width / 5 else width / 5
+                                    })
+                        },
+                        label = "flashcardSlide"
+                    ) { cardIndex ->
+                        val initialCard = remember(cardIndex, uiState.words.size) {
+                            uiState.words.getOrNull(cardIndex)
+                        } ?: return@AnimatedContent
+                        var slotFlipped by remember(cardIndex) { mutableStateOf(false) }
+                        var slotWord by remember(cardIndex) { mutableStateOf(initialCard) }
+                        if (cardIndex == uiState.currentIndex) {
+                            slotFlipped = uiState.isFlipped
+                            slotWord = uiState.currentWord ?: initialCard
+                        }
+                        val word = slotWord
+                        val gocXoay by animateFloatAsState(
+                            targetValue = if (slotFlipped) 180f else 0f,
+                            animationSpec = tween(durationMillis = 500, easing = FastOutSlowInEasing),
+                            label = "latThe3D_$cardIndex"
+                        )
+                        val dangHienMatTruoc = gocXoay <= 90f
+                        val posTag = remember(word.english) { inferPartOfSpeech(word.english) }
+
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(310.dp)
+                                .graphicsLayer {
+                                    rotationY = gocXoay
+                                    cameraDistance = 12f * density
+                                }
+                                .clickable { viewModel.flipCard() },
+                            shape = RoundedCornerShape(24.dp),
+                            border = BorderStroke(
+                                width = 2.dp,
+                                color = if (!dangHienMatTruoc) MauChinh.copy(alpha = 0.55f) else MauVien
+                            ),
+                            colors = CardDefaults.cardColors(containerColor = Color.Transparent)
+                        ) {
                         val cardGradient = if (dangHienMatTruoc) {
                             Brush.linearGradient(listOf(MauThe, MauThe, MauTheGradFlashcard))
                         } else {
@@ -556,18 +595,27 @@ fun FlashcardTabContent(
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
+                                        val learnedPillBg by animateColorAsState(
+                                            targetValue = if (word.learned) MauXanhLa.copy(alpha = 0.2f) else MauNen,
+                                            animationSpec = tween(200),
+                                            label = "fcLearnBg"
+                                        )
+                                        val learnedPillBorder by animateColorAsState(
+                                            targetValue = if (word.learned) MauXanhLa.copy(alpha = 0.4f) else MauVien,
+                                            animationSpec = tween(200),
+                                            label = "fcLearnBorder"
+                                        )
+                                        val learnedPillTint by animateColorAsState(
+                                            targetValue = if (word.learned) MauXanhLa else MauChuPhu,
+                                            animationSpec = tween(200),
+                                            label = "fcLearnTint"
+                                        )
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
                                             modifier = Modifier
                                                 .clip(RoundedCornerShape(10.dp))
-                                                .background(
-                                                    if (word.learned) MauXanhLa.copy(alpha = 0.2f) else MauNen
-                                                )
-                                                .border(
-                                                    1.dp,
-                                                    if (word.learned) MauXanhLa.copy(alpha = 0.4f) else MauVien,
-                                                    RoundedCornerShape(10.dp)
-                                                )
+                                                .background(learnedPillBg)
+                                                .border(1.dp, learnedPillBorder, RoundedCornerShape(10.dp))
                                                 .clickable(enabled = !word.learned) {
                                                     viewModel.markLearned(word)
                                                 }
@@ -576,13 +624,13 @@ fun FlashcardTabContent(
                                             Icon(
                                                 imageVector = LucideIcons.Check,
                                                 contentDescription = null,
-                                                tint = if (word.learned) MauXanhLa else MauChuPhu,
+                                                tint = learnedPillTint,
                                                 modifier = Modifier.size(13.dp)
                                             )
                                             Spacer(modifier = Modifier.width(6.dp))
                                             Text(
                                                 text = if (word.learned) "Đã thuộc từ này" else "Đánh dấu đã thuộc",
-                                                color = if (word.learned) MauXanhLa else MauChuPhu,
+                                                color = learnedPillTint,
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 11.sp
                                             )
@@ -597,10 +645,32 @@ fun FlashcardTabContent(
                             }
                         }
                     }
+                    }
 
                     Spacer(modifier = Modifier.height(14.dp))
 
                     // 3 Control Buttons matching FlashcardTab.tsx: Lật thẻ | Nghe | Từ tiếp theo >
+                    val flipInteraction = remember { MutableInteractionSource() }
+                    val flipPressed by flipInteraction.collectIsPressedAsState()
+                    val flipScale by animateFloatAsState(
+                        targetValue = if (flipPressed) 0.96f else 1f,
+                        animationSpec = spring(dampingRatio = 0.75f, stiffness = 500f),
+                        label = "fcFlipScale"
+                    )
+                    val speakInteraction = remember { MutableInteractionSource() }
+                    val speakPressed by speakInteraction.collectIsPressedAsState()
+                    val speakScale by animateFloatAsState(
+                        targetValue = if (speakPressed) 0.96f else 1f,
+                        animationSpec = spring(dampingRatio = 0.75f, stiffness = 500f),
+                        label = "fcSpeakScale"
+                    )
+                    val nextInteraction = remember { MutableInteractionSource() }
+                    val nextPressed by nextInteraction.collectIsPressedAsState()
+                    val nextScale by animateFloatAsState(
+                        targetValue = if (nextPressed) 0.96f else 1f,
+                        animationSpec = spring(dampingRatio = 0.75f, stiffness = 500f),
+                        label = "fcNextScale"
+                    )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -608,10 +678,13 @@ fun FlashcardTabContent(
                             modifier = Modifier
                                 .weight(1f)
                                 .height(44.dp)
+                                .scale(flipScale)
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(MauThe)
                                 .border(1.dp, MauVien, RoundedCornerShape(12.dp))
-                                .clickable { viewModel.flipCard() }
+                                .clickable(interactionSource = flipInteraction, indication = null) {
+                                    viewModel.flipCard()
+                                }
                         ) {
                             Icon(
                                 imageVector = LucideIcons.RotateCcw,
@@ -634,10 +707,13 @@ fun FlashcardTabContent(
                             modifier = Modifier
                                 .weight(0.9f)
                                 .height(44.dp)
+                                .scale(speakScale)
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(MauThe)
                                 .border(1.dp, MauVien, RoundedCornerShape(12.dp))
-                                .clickable { speechService.speak(word.english) }
+                                .clickable(interactionSource = speakInteraction, indication = null) {
+                                    speechService.speak(word.english)
+                                }
                         ) {
                             Icon(
                                 imageVector = LucideIcons.Volume2,
@@ -660,9 +736,13 @@ fun FlashcardTabContent(
                             modifier = Modifier
                                 .weight(1.2f)
                                 .height(44.dp)
+                                .scale(nextScale)
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(Brush.horizontalGradient(listOf(MauTimDam, MauChinh)))
-                                .clickable { viewModel.nextCard() }
+                                .clickable(interactionSource = nextInteraction, indication = null) {
+                                    slideDir = 1
+                                    viewModel.nextCard()
+                                }
                         ) {
                             Text(
                                 text = "Từ tiếp theo",
@@ -689,7 +769,10 @@ fun FlashcardTabContent(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(10.dp))
-                            .clickable { viewModel.previousCard() }
+                            .clickable {
+                                slideDir = -1
+                                viewModel.previousCard()
+                            }
                             .padding(vertical = 8.dp)
                     ) {
                         Icon(

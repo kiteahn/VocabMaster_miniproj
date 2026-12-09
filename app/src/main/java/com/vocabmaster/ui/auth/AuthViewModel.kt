@@ -20,7 +20,8 @@ data class AuthUiState(
     val isLoading: Boolean = false,
     val error: String? = null,
     val loggedIn: Boolean = false,
-    val loggedInName: String = ""
+    val loggedInName: String = "",
+    val loggedInIsNewAccount: Boolean = false
 )
 
 class AuthViewModel(
@@ -84,7 +85,8 @@ class AuthViewModel(
                         isLoading = false,
                         error = null,
                         loggedIn = true,
-                        loggedInName = ketQua.displayName
+                        loggedInName = ketQua.displayName,
+                        loggedInIsNewAccount = state.mode == AuthMode.REGISTER
                     )
                 }
                 is AuthResult.Failure -> _uiState.update {
@@ -107,7 +109,7 @@ class AuthViewModel(
                 is AuthResult.Success -> loginAttempt
                 is AuthResult.Failure -> repository.register("hocvien", "Học viên PRO", "123456")
             }
-            handleAuthResult(result)
+            handleAuthResult(result, isNewAccount = false)
         }
     }
 
@@ -122,18 +124,23 @@ class AuthViewModel(
         ) {
             val suffix = (100..999).random()
             val result = repository.register("learner$suffix", "Học viên #$suffix", "123456")
-            handleAuthResult(result)
+            handleAuthResult(result, isNewAccount = true)
         }
     }
 
-    private fun handleAuthResult(ketQua: AuthResult) {
+    fun resetForLogout() {
+        _uiState.value = AuthUiState()
+    }
+
+    private fun handleAuthResult(ketQua: AuthResult, isNewAccount: Boolean) {
         when (ketQua) {
             is AuthResult.Success -> _uiState.update {
                 it.copy(
                     isLoading = false,
                     error = null,
                     loggedIn = true,
-                    loggedInName = ketQua.displayName
+                    loggedInName = ketQua.displayName,
+                    loggedInIsNewAccount = isNewAccount
                 )
             }
             is AuthResult.Failure -> _uiState.update {

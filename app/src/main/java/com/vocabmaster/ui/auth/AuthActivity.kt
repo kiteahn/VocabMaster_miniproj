@@ -1,12 +1,12 @@
 package com.vocabmaster.ui.auth
 
-import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import com.vocabmaster.core.ui.enableDarkEdgeToEdge
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -15,7 +15,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -53,6 +58,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -82,6 +89,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vocabmaster.AppContainer
 import com.vocabmaster.core.base.ViewModelFactory
+import com.vocabmaster.core.speech.SpeechService
+import com.vocabmaster.core.ui.AiStudioEase
 import com.vocabmaster.core.ui.LucideIcons
 import com.vocabmaster.core.ui.MauChinh
 import com.vocabmaster.core.ui.MauChinhNhat
@@ -98,48 +107,153 @@ import com.vocabmaster.core.ui.MauVien
 import com.vocabmaster.core.ui.MauXanhDuong
 import com.vocabmaster.core.ui.MauXanhLa
 import com.vocabmaster.core.ui.VocabTheme
-import com.vocabmaster.ui.main.MainActivity
+import com.vocabmaster.core.ui.enableDarkEdgeToEdge
+import com.vocabmaster.ui.flashcard.FlashcardViewModel
+import com.vocabmaster.ui.main.VocabApp
+import com.vocabmaster.ui.main.VocabViewModel
+import com.vocabmaster.ui.quiz.QuizViewModel
 
 /**
- * Man hinh dang nhap / dang ky (launcher cua ung dung).
- * Giao dien dong bo 100% voi thiet ke AuthScreen.tsx tren Google AI Studio.
+ * Launcher cua ung dung.
+ * Chuyen doi muot ma giua Auth va Main ngay trong cung cua so Compose (AnimatedContent),
+ * khop 100% hieu ung zoom/slide/fade cua App.tsx tren Google AI Studio.
  */
 class AuthActivity : ComponentActivity() {
+
+    private lateinit var speechService: SpeechService
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableDarkEdgeToEdge()
 
         val repository = AppContainer.userRepository(this)
-        if (repository.isLoggedIn()) {
-            moManHinhChinh()
-            return
-        }
+        val sessionStore = AppContainer.sessionStore(this)
+        speechService = AppContainer.speechService(this)
+        val authFactory = ViewModelFactory { AuthViewModel(repository) }
 
-        val factory = ViewModelFactory { AuthViewModel(repository) }
         setContent {
-            val viewModel: AuthViewModel = viewModel(factory = factory)
+            val authViewModel: AuthViewModel = viewModel(factory = authFactory)
+            var isLoggedIn by remember { mutableStateOf(repository.isLoggedIn()) }
+            var sessionUserId by remember { mutableLongStateOf(sessionStore.userId().coerceAtLeast(1L)) }
+            var displayName by remember { mutableStateOf(sessionStore.displayName().ifBlank { "bạn" }) }
+            var welcomeMessage by remember { mutableStateOf<String?>(null) }
+
             VocabTheme {
-                ManHinhDangNhap(
-                    viewModel = viewModel,
-                    onDangNhapThanhCong = { moManHinhChinh() }
-                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MauNen)
+                ) {
+                    AnimatedContent(
+                        targetState = isLoggedIn,
+                        transitionSpec = {
+                            if (targetState) {
+                                // Auth -> Main: giong App.tsx (Auth scale 0.96 fadeOut; Main y +24dp + scale 0.98 fadeIn)
+                                (fadeIn(tween(280, easing = AiStudioEase)) +
+                                    slideInVertically(tween(280, easing = AiStudioEase)) { it / 28 } +
+                                    scaleIn(tween(280, easing = AiStudioEase), initialScale = 0.98f)) togetherWith
+                                    (fadeOut(tween(220, easing = AiStudioEase)) +
+                                    scaleOut(tween(220, easing = AiStudioEase), targetScale = 0.96f))
+                            } else {
+                                // Main -> Auth (Logout)
+                                (fadeIn(tween(260, easing = AiStudioEase)) +
+                                    scaleIn(tween(260, easing = AiStudioEase), initialScale = 0.98f)) togetherWith
+                                    (fadeOut(tween(200, easing = AiStudioEase)) +
+                                    slideOutVertically(tween(200, easing = AiStudioEase)) { -it / 30 })
+                            }
+                        },
+                        label = "authToMainTransition",
+                        modifier = Modifier.fillMaxSize()
+                    ) { loggedInNow ->
+                        if (!loggedInNow) {
+                            ManHinhDangNhap(
+                                viewModel = authViewModel,
+                                onDangNhapThanhCong = { isNewAccount, userDisplayName ->
+                                    val uid = sessionStore.userId().coerceAtLeast(1L)
+                                    sessionUserId = uid
+                                    displayName = userDisplayName.ifBlank { "bạn" }
+                                    welcomeMessage = if (isNewAccount) {
+                                        "Chào mừng $displayName! Tài khoản đã sẵn sàng."
+                                    } else {
+                                        "Chào mừng trở lại, $displayName!"
+                                    }
+                                    isLoggedIn = true
+                                }
+                            )
+                        } else {
+                            key(sessionUserId) {
+                                val uid = sessionUserId
+                                val vocabFactory = remember(uid) {
+                                    ViewModelFactory {
+                                        VocabViewModel(
+                                            repository = AppContainer.wordRepository(this@AuthActivity),
+                                            quizRepository = AppContainer.quizRepository(this@AuthActivity),
+                                            challengeRepository = AppContainer.challengeRepository(this@AuthActivity),
+                                            userId = uid
+                                        )
+                                    }
+                                }
+                                val quizFactory = remember(uid) {
+                                    ViewModelFactory {
+                                        QuizViewModel(
+                                            wordRepository = AppContainer.wordRepository(this@AuthActivity),
+                                            quizRepository = AppContainer.quizRepository(this@AuthActivity),
+                                            challengeRepository = AppContainer.challengeRepository(this@AuthActivity),
+                                            userId = uid,
+                                            questionCount = 5
+                                        )
+                                    }
+                                }
+                                val flashcardFactory = remember(uid) {
+                                    ViewModelFactory {
+                                        FlashcardViewModel(
+                                            wordRepository = AppContainer.wordRepository(this@AuthActivity),
+                                            challengeRepository = AppContainer.challengeRepository(this@AuthActivity),
+                                            userId = uid
+                                        )
+                                    }
+                                }
+
+                                val vocabViewModel: VocabViewModel = viewModel(key = "vocab_$uid", factory = vocabFactory)
+                                val quizViewModel: QuizViewModel = viewModel(key = "quiz_$uid", factory = quizFactory)
+                                val flashcardViewModel: FlashcardViewModel = viewModel(key = "flash_$uid", factory = flashcardFactory)
+
+                                VocabApp(
+                                    viewModel = vocabViewModel,
+                                    quizViewModel = quizViewModel,
+                                    flashcardViewModel = flashcardViewModel,
+                                    speechService = speechService,
+                                    tenNguoiDung = displayName,
+                                    username = "ID #$uid",
+                                    initialWelcomeMessage = welcomeMessage,
+                                    onDangXuat = {
+                                        speechService.stop()
+                                        repository.logout()
+                                        authViewModel.resetForLogout()
+                                        welcomeMessage = null
+                                        isLoggedIn = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }
 
-    @Suppress("DEPRECATION")
-    private fun moManHinhChinh() {
-        startActivity(Intent(this, MainActivity::class.java))
-        overridePendingTransition(0, 0)
-        finish()
+    override fun onStop() {
+        super.onStop()
+        if (::speechService.isInitialized) {
+            speechService.stop()
+        }
     }
 }
 
 @Composable
 fun ManHinhDangNhap(
     viewModel: AuthViewModel,
-    onDangNhapThanhCong: () -> Unit
+    onDangNhapThanhCong: (isNewAccount: Boolean, displayName: String) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val isLogin = uiState.mode == AuthMode.LOGIN
@@ -150,10 +264,12 @@ fun ManHinhDangNhap(
 
     LaunchedEffect(Unit) { appeared = true }
     LaunchedEffect(uiState.loggedIn) {
-        if (uiState.loggedIn) onDangNhapThanhCong()
+        if (uiState.loggedIn) {
+            onDangNhapThanhCong(uiState.loggedInIsNewAccount, uiState.loggedInName)
+        }
     }
 
-    val aiEase = remember { CubicBezierEasing(0.16f, 1f, 0.3f, 1f) }
+    val aiEase = AiStudioEase
     val heroAlpha by animateFloatAsState(
         targetValue = if (appeared) 1f else 0f,
         animationSpec = tween(350, easing = aiEase),
@@ -321,7 +437,11 @@ fun ManHinhDangNhap(
                 color = MauThe.copy(alpha = 0.95f),
                 border = BorderStroke(1.dp, MauVien)
             ) {
-                Column(modifier = Modifier.padding(18.dp)) {
+                Column(
+                    modifier = Modifier
+                        .animateContentSize(animationSpec = tween(260, easing = aiEase))
+                        .padding(18.dp)
+                ) {
                     // Sliding Segmented Tab Switcher
                     SlidingAuthTabs(
                         isLogin = isLogin,
@@ -543,17 +663,30 @@ fun ManHinhDangNhap(
                     HorizontalDivider(color = MauVien.copy(alpha = 0.8f))
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    // Instant Demo Access Button
+                    // Quick Demo Access with press bounce
+                    val quickInteraction = remember { MutableInteractionSource() }
+                    val quickPressed by quickInteraction.collectIsPressedAsState()
+                    val quickScale by animateFloatAsState(
+                        targetValue = if (quickPressed) 0.98f else 1f,
+                        animationSpec = spring(stiffness = Spring.StiffnessMedium),
+                        label = "authQuickScale"
+                    )
+
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(42.dp)
+                            .scale(quickScale)
                             .clip(RoundedCornerShape(12.dp))
                             .background(MauThePhu.copy(alpha = 0.9f))
                             .border(1.dp, MauXanhDuong.copy(alpha = 0.30f), RoundedCornerShape(12.dp))
-                            .clickable(enabled = !uiState.isLoading) {
+                            .clickable(
+                                interactionSource = quickInteraction,
+                                indication = null,
+                                enabled = !uiState.isLoading
+                            ) {
                                 if (isLogin) viewModel.quickDemoLogin() else viewModel.quickSampleRegister()
                             }
                             .padding(horizontal = 12.dp)
@@ -565,16 +698,22 @@ fun ManHinhDangNhap(
                             modifier = Modifier.size(14.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = if (isLogin) {
-                                "Đăng nhập mẫu tức thì (hocvien)"
-                            } else {
-                                "Đăng ký & vào app mẫu tức thì"
-                            },
-                            color = MauXanhDuong,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 12.sp
-                        )
+                        AnimatedContent(
+                            targetState = isLogin,
+                            transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(140)) },
+                            label = "quickDemoText"
+                        ) { loginTab ->
+                            Text(
+                                text = if (loginTab) {
+                                    "Đăng nhập mẫu tức thì (hocvien)"
+                                } else {
+                                    "Đăng ký & vào app mẫu tức thì"
+                                },
+                                color = MauXanhDuong,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 12.sp
+                            )
+                        }
                     }
 
                     if (isLogin) {
@@ -711,6 +850,17 @@ private fun SlidingAuthTabs(
                 .border(1.dp, MauChinh.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
         )
 
+        val loginTextColor by animateColorAsState(
+            targetValue = if (isLogin) Color.White else MauChuPhu,
+            animationSpec = tween(200),
+            label = "authLoginTabColor"
+        )
+        val registerTextColor by animateColorAsState(
+            targetValue = if (!isLogin) Color.White else MauChuPhu,
+            animationSpec = tween(200),
+            label = "authRegisterTabColor"
+        )
+
         Row(modifier = Modifier.fillMaxWidth()) {
             Box(
                 modifier = Modifier
@@ -722,7 +872,7 @@ private fun SlidingAuthTabs(
             ) {
                 Text(
                     text = "Đăng nhập",
-                    color = if (isLogin) Color.White else MauChuPhu,
+                    color = loginTextColor,
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.sp
                 )
@@ -737,7 +887,7 @@ private fun SlidingAuthTabs(
             ) {
                 Text(
                     text = "Đăng ký",
-                    color = if (!isLogin) Color.White else MauChuPhu,
+                    color = registerTextColor,
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.sp
                 )
@@ -762,6 +912,16 @@ private fun AuthStyledTextField(
     keyboardActions: KeyboardActions = KeyboardActions.Default
 ) {
     var focused by remember { mutableStateOf(false) }
+    val borderColor by animateColorAsState(
+        targetValue = if (focused) accentColor else MauVien,
+        animationSpec = tween(180),
+        label = "authFieldBorderColor"
+    )
+    val borderWidth by animateDpAsState(
+        targetValue = if (focused) 1.5.dp else 1.dp,
+        animationSpec = tween(180),
+        label = "authFieldBorderWidth"
+    )
 
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
@@ -778,8 +938,8 @@ private fun AuthStyledTextField(
                 .height(44.dp)
                 .background(MauNen, RoundedCornerShape(12.dp))
                 .border(
-                    width = if (focused) 1.5.dp else 1.dp,
-                    color = if (focused) accentColor else MauVien,
+                    width = borderWidth,
+                    color = borderColor,
                     shape = RoundedCornerShape(12.dp)
                 )
                 .padding(start = 12.dp, end = if (isPassword) 4.dp else 12.dp)

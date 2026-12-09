@@ -9,15 +9,21 @@ import com.vocabmaster.core.ui.enableDarkEdgeToEdge
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -228,6 +234,7 @@ fun VocabApp(
     tenNguoiDung: String,
     username: String,
     requestedTab: Int = 0,
+    initialWelcomeMessage: String? = null,
     onDangXuat: () -> Unit
 ) {
     val context = LocalContext.current
@@ -264,7 +271,7 @@ fun VocabApp(
 
     LaunchedEffect(Unit) {
         appeared = true
-        topToastMessage = "Chào mừng trở lại, $tenNguoiDung!"
+        topToastMessage = initialWelcomeMessage ?: "Chào mừng trở lại, $tenNguoiDung!"
     }
 
     LaunchedEffect(topToastMessage) {
@@ -369,9 +376,16 @@ fun VocabApp(
             AnimatedContent(
                 targetState = tabDangChon,
                 transitionSpec = {
-                    (fadeIn(tween(220, easing = AiStudioEase)) +
-                        slideInVertically(tween(220, easing = AiStudioEase)) { 18 }) togetherWith
-                        fadeOut(tween(140))
+                    val forward = targetState >= initialState
+                    (fadeIn(tween(260, easing = AiStudioEase)) +
+                        slideInHorizontally(tween(280, easing = AiStudioEase)) { width ->
+                            if (forward) width / 10 else -width / 10
+                        } +
+                        scaleIn(tween(260, easing = AiStudioEase), initialScale = 0.985f)) togetherWith
+                        (fadeOut(tween(160)) +
+                            slideOutHorizontally(tween(180)) { width ->
+                                if (forward) -width / 14 else width / 14
+                            })
                 },
                 label = "mainTabSwitch",
                 modifier = Modifier.fillMaxSize()
@@ -713,16 +727,18 @@ fun VocabApp(
                     modifier = Modifier.fillMaxSize()
                 ) {
                     items(items = uiState.words, key = { it.id }) { word ->
-                        WordItem(
-                            word = word,
-                            onLearnClick = { viewModel.toggleLearned(word) },
-                            onFavoriteClick = { viewModel.toggleFavorite(word) },
-                            onSpeakClick = { speechService.speak(word.english) },
-                            onEditClick = { editingWord = word },
-                            onDeleteClick = { selectedWord = word },
-                            onShareClick = { AppNavigator.shareWord(context, word) },
-                            onDictionaryClick = { AppNavigator.openDictionary(context, word.english) }
-                        )
+                        Box(modifier = Modifier.animateItem()) {
+                            WordItem(
+                                word = word,
+                                onLearnClick = { viewModel.toggleLearned(word) },
+                                onFavoriteClick = { viewModel.toggleFavorite(word) },
+                                onSpeakClick = { speechService.speak(word.english) },
+                                onEditClick = { editingWord = word },
+                                onDeleteClick = { selectedWord = word },
+                                onShareClick = { AppNavigator.shareWord(context, word) },
+                                onDictionaryClick = { AppNavigator.openDictionary(context, word.english) }
+                            )
+                        }
                     }
 
                     if (uiState.isLoading) {
@@ -859,11 +875,19 @@ fun VocabApp(
                 }
 
                 // Floating Action Button "+" (48.dp, bottom-right, to-tr gradient matching WordListTab.tsx)
+                val fabInteraction = remember { MutableInteractionSource() }
+                val fabPressed by fabInteraction.collectIsPressedAsState()
+                val fabScale by animateFloatAsState(
+                    targetValue = if (fabPressed) 0.90f else 1f,
+                    animationSpec = spring(dampingRatio = 0.7f, stiffness = 500f),
+                    label = "fabScale"
+                )
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(end = 14.dp, bottom = 10.dp)
                         .size(48.dp)
+                        .scale(fabScale)
                         .shadow(
                             elevation = 12.dp,
                             shape = CircleShape,
@@ -879,7 +903,10 @@ fun VocabApp(
                             )
                         )
                         .border(1.dp, Color(0xFFA5B4FC).copy(alpha = 0.40f), CircleShape)
-                        .clickable { showAddDialog = true },
+                        .clickable(
+                            interactionSource = fabInteraction,
+                            indication = null
+                        ) { showAddDialog = true },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(

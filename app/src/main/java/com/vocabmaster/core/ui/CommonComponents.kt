@@ -17,6 +17,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -285,19 +287,32 @@ fun ChipLoc(text: String, dangChon: Boolean, onClick: () -> Unit) {
         animationSpec = tween(180),
         label = "chipBorder"
     )
+    val textColor by animateColorAsState(
+        targetValue = if (dangChon) Color.White else MauChuPhu,
+        animationSpec = tween(180),
+        label = "chipText"
+    )
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val chipScale by animateFloatAsState(
+        targetValue = if (pressed) 0.95f else 1f,
+        animationSpec = spring(dampingRatio = 0.75f, stiffness = 500f),
+        label = "chipScale"
+    )
     Box(
         modifier = Modifier
+            .scale(chipScale)
             .clip(RoundedCornerShape(50))
             .background(bg)
             .border(1.dp, border, RoundedCornerShape(50))
-            .clickable { onClick() }
+            .clickable(interactionSource = interaction, indication = null) { onClick() }
             .padding(horizontal = 13.dp, vertical = 6.dp)
     ) {
         Text(
             text = text,
             fontSize = 12.sp,
             fontWeight = if (dangChon) FontWeight.Bold else FontWeight.SemiBold,
-            color = if (dangChon) Color.White else MauChuPhu
+            color = textColor
         )
     }
 }
@@ -958,40 +973,60 @@ fun WordItem(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 // Learned Status Toggle Pill
+                val learnBg by animateColorAsState(
+                    targetValue = if (word.learned) MauXanhLa.copy(alpha = 0.15f) else MauVien.copy(alpha = 0.30f),
+                    animationSpec = tween(220),
+                    label = "learnBg"
+                )
+                val learnBorder by animateColorAsState(
+                    targetValue = if (word.learned) MauXanhLa.copy(alpha = 0.40f) else MauVien,
+                    animationSpec = tween(220),
+                    label = "learnBorder"
+                )
+                val learnTint by animateColorAsState(
+                    targetValue = if (word.learned) MauXanhLa else MauChuPhu,
+                    animationSpec = tween(220),
+                    label = "learnTint"
+                )
+                val learnInteraction = remember { MutableInteractionSource() }
+                val learnPressed by learnInteraction.collectIsPressedAsState()
+                val learnScale by animateFloatAsState(
+                    targetValue = if (learnPressed) 0.95f else 1f,
+                    animationSpec = spring(dampingRatio = 0.75f, stiffness = 500f),
+                    label = "learnScale"
+                )
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
+                        .scale(learnScale)
                         .clip(RoundedCornerShape(50))
-                        .background(
-                            if (word.learned) MauXanhLa.copy(alpha = 0.15f)
-                            else MauVien.copy(alpha = 0.30f)
+                        .background(learnBg)
+                        .border(1.dp, learnBorder, RoundedCornerShape(50))
+                        .clickable(
+                            interactionSource = learnInteraction,
+                            indication = null,
+                            onClick = onLearnClick
                         )
-                        .border(
-                            1.dp,
-                            if (word.learned) MauXanhLa.copy(alpha = 0.40f) else MauVien,
-                            RoundedCornerShape(50)
-                        )
-                        .clickable(onClick = onLearnClick)
                         .padding(horizontal = 12.dp, vertical = 6.dp)
                 ) {
                     if (word.learned) {
                         Icon(
                             imageVector = LucideIcons.CheckCircle2,
                             contentDescription = null,
-                            tint = MauXanhLa,
+                            tint = learnTint,
                             modifier = Modifier.size(14.dp)
                         )
                     } else {
                         Box(
                             modifier = Modifier
                                 .size(12.dp)
-                                .border(2.dp, MauChuPhu, CircleShape)
+                                .border(2.dp, learnTint, CircleShape)
                         )
                     }
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = if (word.learned) "Đã học" else "Chưa học",
-                        color = if (word.learned) MauXanhLa else MauChuPhu,
+                        color = learnTint,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -1175,7 +1210,7 @@ private fun BottomNavTab(
 ) {
     val iconScale by animateFloatAsState(
         targetValue = if (selected) 1.1f else 1f,
-        animationSpec = tween(200, easing = AiStudioEase),
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = 420f),
         label = "navScale_$label"
     )
     val tabBg by animateColorAsState(
